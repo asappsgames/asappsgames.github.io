@@ -81,6 +81,24 @@ switch (STATE) {
     await sleep(900);
     break;
   }
+  case 'lock': await busyBoard(); s.lockDigit(7); app.render(); await sleep(300); break;
+  case 'colour': {
+    await busyBoard();
+    app.handle(s.toggleColourMode());
+    const cells = [0, 1, 2, 10, 20, 40, 41, 50, 60];
+    cells.forEach((c, k) => { s.selectCell(c); app.handle(s.inputDigit(k + 1)); });
+    app.render();
+    await sleep(300);
+    break;
+  }
+  case 'popup': {
+    const c = [...Array(81).keys()].find((i) => s.game.isCellEmpty(i));
+    s.selectCell(c);
+    app.handle(s.inputDigit(s.game.board.solutionAt(c)));
+    await sleep(260);
+    break;
+  }
+  case 'daily': await app.startDaily(app.daily.todayKey); await sleep(600); break;
   case 'levels': app.openLevels(); await sleep(500); break;
   case 'settings': app.openSettings(); await sleep(500); break;
   case 'calendar': app.openCalendar(); await sleep(500); break;

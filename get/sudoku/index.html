@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-J0XQKTCJYG"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-J0XQKTCJYG', { transport_type: 'beacon' });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>Get Sudoku No Pop-up Ads | ASApps Games</title>
+    <meta name="description" content="Get Sudoku No Pop-up Ads free for iPhone, iPad and Android.">
+    <link rel="canonical" href="https://asappsgames.com/sudoku/">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230C0B11'/><text x='50%25' y='55%25' text-anchor='middle' dominant-baseline='central' font-size='18' font-weight='bold' fill='%23FF5A45'>A</text></svg>">
+    <script>
+        // One link for every phone (the QR code on the web Sudoku page): iPhone / iPad
+        // go to the App Store, Android to Google Play; anything else sees both badges.
+        (function () {
+            var ua = navigator.userAgent || '';
+            var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+            var android = /Android/i.test(ua);
+            var to = ios ? 'https://apps.apple.com/us/app/sudoku-no-pop-up-ads/id1624437334'
+                : android ? 'https://play.google.com/store/apps/details?id=com.ASAppsGamesAU.sudoku' : null;
+            if (!to) return;
+            document.documentElement.className = 'going';
+            try { gtag('event', 'sudoku_get_app', { store: ios ? 'app_store' : 'google_play' }); } catch (e) {}
+            setTimeout(function () { location.replace(to); }, 250);
+        })();
+    </script>
+    <style>
+        html { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(#F1F3F7, #EBEEF4); color: #0B1220; }
+        main { width: min(420px, calc(100% - 32px)); background: rgba(255,255,255,.95); border: 1px solid #fff; border-radius: 28px; padding: 28px 24px; text-align: center; box-shadow: 0 30px 60px -30px rgba(28,54,100,.35); }
+        img.icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 24px -12px rgba(0,0,0,.4); }
+        h1 { font-size: 22px; margin: 16px 0 6px; }
+        p { margin: 0 0 18px; color: #575D68; font-size: 15px; line-height: 1.45; }
+        .stores { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .stores img { height: 44px; width: auto; display: block; }
+        .opening { display: none; }
+        .going .opening { display: inline; }
+        .going .stores, .going .more { opacity: .35; }
+        .more { display: block; margin-top: 18px; font-size: 15px; font-weight: 600; color: #145EA7; }
+    </style>
+</head>
+<body>
+    <main>
+        <img class="icon" src="/play/sudoku/img/sudoku-icon.webp" alt="" width="96" height="96">
+        <h1>Sudoku No Pop-up Ads</h1>
+        <p>Free on iPhone, iPad and Android.<span class="opening"> Opening your app store…</span></p>
+        <div class="stores">
+            <a href="https://apps.apple.com/us/app/sudoku-no-pop-up-ads/id1624437334" rel="noopener"><img src="/play/sudoku/img/app-store.webp" alt="Download on the App Store" width="132" height="44"></a>
+            <a href="https://play.google.com/store/apps/details?id=com.ASAppsGamesAU.sudoku" rel="noopener"><img src="/play/sudoku/img/google-play.webp" alt="Get it on Google Play" width="148" height="44"></a>
+        </div>
+        <a class="more" href="/play/sudoku/">Or play Sudoku in your browser</a>
+    </main>
+</body>
+</html>

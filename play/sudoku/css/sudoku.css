@@ -204,8 +204,11 @@
 .key.locked { background: linear-gradient(var(--deep), var(--pbot)); border-color: transparent; color: #fff; box-shadow: 0 8px 18px -8px var(--glow); }
 .key.locked .kc { color: rgba(255,255,255,.85); font-weight: 600; }
 .key.notes .kd { color: var(--acc-ink); }
-.key.colour .kd { font-size: 0; }
-.key.colour .kd::before { content: ""; width: 58%; aspect-ratio: 1; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.key.colour { justify-content: center; }
+.key.colour .kd { font-size: 0; align-self: stretch; flex: 1 1 auto; }
+.key.colour .kc { display: none; }
+.key.colour .kd::before { content: ""; width: min(72%, calc(var(--kh) * .52)); aspect-ratio: 1; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), 0 2px 6px -2px rgba(0,0,0,.25); }
+.key.colour.locked .kd::before { box-shadow: 0 0 0 3px #fff, 0 2px 6px -2px rgba(0,0,0,.3); }
 .key .ring { position: absolute; inset: 0; pointer-events: none; }
 .key .ring rect { fill: none; stroke: #fff; stroke-width: 3; }
 
