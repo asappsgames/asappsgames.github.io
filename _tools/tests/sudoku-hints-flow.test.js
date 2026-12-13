@@ -15,6 +15,7 @@ import { cellAt } from '../../play/sudoku/js/engine/board.js';
 import { Gate } from '../../play/sudoku/js/engine/gates.js';
 import { HintTechnique, SmartHint, HintApply, hintStep, hintNoteRewrite } from '../../play/sudoku/js/engine/hints/model.js';
 import { findHiddenTriples } from '../../play/sudoku/js/engine/hints/subsets.js';
+import { SMART_HINT_FINDERS } from '../../play/sudoku/js/engine/hints/index.js';
 
 const K_SOLUTION = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
 const P = (r, c) => cellAt(r, c);
@@ -28,7 +29,7 @@ const K_HIDDEN_TRIPLES_FIXTURE = new Set([
 const HIDDEN_SINGLE_EMPTIES = new Set([40, 41]);
 
 function build({ empties, storage = memoryStorage(), hintFinders, difficulty = 'Beginner', adsEnabled } = {}) {
-  const s = new Session({ storage, now: () => 1_700_000_000_000, hintFinders, adsEnabled });
+  const s = new Session({ storage, now: () => 1_700_000_000_000, hintFinders: hintFinders || SMART_HINT_FINDERS, adsEnabled });
   s.start({ puzzle: puzzleWithEmpties(empties), solution: K_SOLUTION, difficulty });
   return s;
 }
@@ -231,7 +232,7 @@ describe('hint flow', () => {
     const puzzle = '.7.2..8..2..91.....8..6.3...5.....67....9...16..4.7...96.3......2..4.7.........43';
     const solution = '576234819243918675189765324458123967732596481691487532964372158325841796817659243';
     const storage = memoryStorage();
-    const first = new Session({ storage, now: () => 1 });
+    const first = new Session({ storage, now: () => 1, hintFinders: SMART_HINT_FINDERS });
     first.start({ puzzle, solution, difficulty: 'Master' });
     first.unlockFastNotesFromReward();
     for (let n = 0; n < 200 && first.game.hintEliminations.size < 4; n++) {
@@ -243,7 +244,7 @@ describe('hint flow', () => {
     assert.ok(remembered.size > 0);
     first.persist();
 
-    const resumed = new Session({ storage, now: () => 1 });
+    const resumed = new Session({ storage, now: () => 1, hintFinders: SMART_HINT_FINDERS });
     assert.equal(resumed.resume('normal'), true);
     const game = resumed.game;
     const rebuilt = game.hintEliminations;
@@ -385,6 +386,17 @@ describe('hint flow', () => {
 
     s.applyHint();
     assert.equal(s.hintActive, false, 'apply clears the hint');
+  });
+});
+
+describe('finders load after first paint', () => {
+  test('before setHintFinders the hint button reports pending and charges nothing', () => {
+    const s = new Session({ storage: memoryStorage(), now: () => 1 });
+    s.start({ puzzle: puzzleWithEmpties(HIDDEN_SINGLE_EMPTIES), solution: K_SOLUTION, difficulty: 'Beginner' });
+    assert.deepEqual(s.useHint(), { feedback: null, pending: true });
+    assert.equal(s.hintsLeft, 2);
+    s.setHintFinders(SMART_HINT_FINDERS);
+    assert.ok(s.useHint().hint);
   });
 });
 

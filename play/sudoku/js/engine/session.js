@@ -26,7 +26,6 @@ import * as Scoring from './scoring.js';
 import { Gate, gateFor } from './gates.js';
 import { searchHint } from './hints/engine.js';
 import { intersection } from './hints/model.js';
-import { SMART_HINT_FINDERS } from './hints/index.js';
 
 /** The app's Sudoku Settings defaults (lib/game/mode_settings.dart). */
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -86,7 +85,9 @@ export class Session {
    * @param {(date:string, result:object) => any} [deps.awardCup] Daily cup hook (phase 3)
    * @param {boolean} [deps.adsEnabled] overrides gates.ADS_ENABLED (tests)
    * @param {() => number} [deps.now] clock in ms (tests)
-   * @param {Function[]} [deps.hintFinders] smart-hint finders (tests); default: the app's list
+   * @param {Function[]} [deps.hintFinders] the smart-hint finders (hints/index.js
+   *   SMART_HINT_FINDERS). The page loads them after first paint and hands them
+   *   over with setHintFinders(); until then useHint() returns {pending: true}.
    */
   constructor(deps) {
     this.storage = deps.storage;
@@ -96,7 +97,7 @@ export class Session {
     this.awardCup = deps.awardCup || null;
     this.adsEnabled = deps.adsEnabled;
     this.now = deps.now || (() => Date.now());
-    this.hintFinders = deps.hintFinders || SMART_HINT_FINDERS;
+    this.hintFinders = deps.hintFinders || null;
 
     this.game = null;
     this.difficulty = null;
@@ -594,7 +595,13 @@ export class Session {
     return out('warning', { gate: { kind: Gate.hint, state } });
   }
 
+  /** Hands over the smart-hint finders once their module has loaded. */
+  setHintFinders(finders) {
+    this.hintFinders = finders;
+  }
+
   _useSmartHint() {
+    if (!this.hintFinders) return out(null, { pending: true });
     const g = this.game;
     // The player's own notes narrow the search — not while Fast Notes are
     // on (that layer is computed, and the notes beneath it are hidden).
