@@ -1,6 +1,6 @@
 // Port of the Flutter app's test/game/scoring_test.dart — same cases, same
 // expected values (bit-exact with the app's truncation semantics).
-// Run: node --test _tools/tests/
+// Run: node --test _tools/tests/*.test.js
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../../play/sudoku/js/engine/scoring.js';

@@ -2,7 +2,7 @@
 // clear_all_notes_test.dart and notes_on_wrong_entry_test.dart — same
 // puzzle, same cases, same expectations — plus colouring and save/restore
 // round-trip checks for the web build.
-// Run: node --test _tools/tests/
+// Run: node --test _tools/tests/*.test.js
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { Board, ALL_CELLS, blockOf, rowPeers, colPeers, blockPeers, cellAt } from '../../play/sudoku/js/engine/board.js';

@@ -4,8 +4,10 @@
  * Port of the gameplay parts of the Flutter app's
  * lib/providers/sudoku_game_provider.dart: selection, number-first lock,
  * notes routing, Fast Notes, erase / hold-to-clear, undo, colouring, the
- * game clock, the mistake limit, auto-complete, the win pipeline (final
- * score, personal bests, history) and saving after every move.
+ * game clock, the mistake limit, hints (the smart-hint search, its budget
+ * and Apply, or the plain reveal when Smart Hints are off), auto-complete,
+ * the win pipeline (final score, personal bests, history) and saving after
+ * every move.
  *
  * It owns no timers and touches no DOM: the UI calls tick() once a second
  * while the game is visible, and drives auto-complete with
@@ -18,10 +20,13 @@
  *     placement?, gate?: {kind, state}, gameOver?: true, won?: WinSummary,
  *     autoComplete?: true, message?: string, undone?: action }
  */
-import { Board } from './board.js';
+import { Board, rowOf, colOf, blockOf } from './board.js';
 import { Game, Placement, Erase, Undo } from './game.js';
 import * as Scoring from './scoring.js';
 import { Gate, gateFor } from './gates.js';
+import { searchHint } from './hints/engine.js';
+import { intersection } from './hints/model.js';
+import { SMART_HINT_FINDERS } from './hints/index.js';
 
 /** The app's Sudoku Settings defaults (lib/game/mode_settings.dart). */
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -81,6 +86,7 @@ export class Session {
    * @param {(date:string, result:object) => any} [deps.awardCup] Daily cup hook (phase 3)
    * @param {boolean} [deps.adsEnabled] overrides gates.ADS_ENABLED (tests)
    * @param {() => number} [deps.now] clock in ms (tests)
+   * @param {Function[]} [deps.hintFinders] smart-hint finders (tests); default: the app's list
    */
   constructor(deps) {
     this.storage = deps.storage;
@@ -90,6 +96,7 @@ export class Session {
     this.awardCup = deps.awardCup || null;
     this.adsEnabled = deps.adsEnabled;
     this.now = deps.now || (() => Date.now());
+    this.hintFinders = deps.hintFinders || SMART_HINT_FINDERS;
 
     this.game = null;
     this.difficulty = null;
@@ -110,8 +117,16 @@ export class Session {
 
     this.hintsLeft = 0;
     this.fastNotesUnlocked = false;
-    /** Set by the hint layer (phase 2) while the hint sheet is open. */
-    this.hintActive = false;
+    /** The hint on screen: {hint: SmartHint, stepIndex}, or null. */
+    this.activeHint = null;
+    this._presentedKeys = new Set();
+    this._presentedSets = new Map();
+    this._hintNotesSnapshot = null;
+  }
+
+  /** True while the hint sheet is up (every board intent is blocked). */
+  get hintActive() {
+    return this.activeHint !== null;
   }
 
   // ─── Lifecycle ────────────────────────────────────────────────
@@ -156,6 +171,12 @@ export class Session {
     this._resetPerGameState();
     this.elapsed = data.elapsed ?? 0;
     this._revealed = new Set(Array.isArray(data.revealed) ? data.revealed : []);
+    // Shown-hint keys per technique set (the singles' keys are never saved).
+    for (const [setKey, keys] of Object.entries(data.presentedHints ?? {})) {
+      if (!Array.isArray(keys) || keys.length === 0) continue;
+      this._presentedSets.set(setKey, new Set(keys));
+      for (const k of keys) this._presentedKeys.add(k);
+    }
     return true;
   }
 
@@ -182,7 +203,10 @@ export class Session {
     this.gameOver = false;
     this.autoCompleting = false;
     this._autoCells = [];
-    this.hintActive = false;
+    this.activeHint = null;
+    this._hintNotesSnapshot = null;
+    this._presentedKeys = new Set();
+    this._presentedSets = new Map();
     /** Cells filled by a hint reveal: they behave like givens. */
     this._revealed = new Set();
   }
@@ -198,6 +222,7 @@ export class Session {
       hintsLeft: this.hintsLeft,
       fastNotesUnlocked: this.fastNotesUnlocked,
       revealed: [...this._revealed],
+      presentedHints: Object.fromEntries([...this._presentedSets].map(([k, set]) => [k, [...set]])),
       game: this.game.toJSON(),
     });
   }
@@ -544,6 +569,212 @@ export class Session {
     this.game.grantAdUndos();
     this.resumeClock();
     return this.undo();
+  }
+
+  // ─── Hints ────────────────────────────────────────────────────
+
+  /**
+   * Hint button. Smart Hints on: the smart-hint search, FOUND FIRST and
+   * gated second — nothing is charged and no gate is offered for a hint
+   * that can't be delivered. Off: the plain reveal of the selected cell.
+   */
+  useHint() {
+    if (this._blocked) return out();
+    if (this.settings.smartHints) return this._useSmartHint();
+
+    const g = this.game;
+    if (!g.isCellEmpty(this.selected)) return out('warning', { message: 'selectEmptyCell' });
+    if (this.hintsLeft === 0) return this._hintGate();
+    return this._revealHint(this.selected);
+  }
+
+  _hintGate() {
+    const state = gateFor(Gate.hint, { adsEnabled: this.adsEnabled });
+    if (state === 'ad') this.pauseClock();
+    return out('warning', { gate: { kind: Gate.hint, state } });
+  }
+
+  _useSmartHint() {
+    const g = this.game;
+    // The player's own notes narrow the search — not while Fast Notes are
+    // on (that layer is computed, and the notes beneath it are hidden).
+    const userNotes = g.fastNotesOn ? new Map() : this._currentUserNotes();
+    const result = searchHint({
+      game: g,
+      presentedKeys: this._presentedKeys,
+      finders: this.hintFinders,
+      memory: g.hintEliminations,
+      userNotes,
+    });
+    if (result.learned.size > 0) {
+      // Facts the search had to find again — sound; Fast Notes drop them at once.
+      g.rememberHintEliminations(result.learned);
+      if (g.fastNotesOn) g.regenerateFastNotes();
+      this.persist();
+    }
+    const hint = result.hint;
+    if (!hint) return out(null, { message: 'noSmartHints' });
+    // Deliverable — only now may the budget gate show. Nothing is recorded:
+    // the board can't change behind the gate, so the next tap re-finds it.
+    if (this.hintsLeft === 0) return this._hintGate();
+
+    this._presentedKeys.add(hint.dedupKey);
+    const setKey = hint.technique.presentedSetKey;
+    if (setKey !== null) {
+      if (!this._presentedSets.has(setKey)) this._presentedSets.set(setKey, new Set());
+      this._presentedSets.get(setKey).add(hint.dedupKey);
+    }
+    if (hint.showsCandidateOverlay) this._hintNotesSnapshot = this._currentUserNotes();
+    this.hintsLeft -= 1;
+    g.markHintUsed(); // the next correct move earns the hint bonus
+    this.activeHint = { hint, stepIndex: 0 };
+    this.persist();
+    return out(null, { hint: this.activeHint });
+  }
+
+  /** Sheet "Next" — clamped to the last step. */
+  hintNextStep() {
+    const a = this.activeHint;
+    if (!a || a.stepIndex >= a.hint.steps.length - 1) return;
+    this.activeHint = { hint: a.hint, stepIndex: a.stepIndex + 1 };
+  }
+
+  /** Sheet "‹" — clamped to the first step. */
+  hintPrevStep() {
+    const a = this.activeHint;
+    if (!a || a.stepIndex <= 0) return;
+    this.activeHint = { hint: a.hint, stepIndex: a.stepIndex - 1 };
+  }
+
+  /**
+   * Sheet "Apply": the hint's whole plan, with no scoring and no undo entry.
+   * Order (the app's): remember the eliminations → restore every untouched
+   * cell's notes → rewrite each touched cell (a cell whose notes are right
+   * only LOSES numbers) → fill each collapsing cell, purging its digit from
+   * peer notes → Fast Notes write-through → the win / auto-complete check.
+   * @returns {{feedback: null, applied: true, fills: number[], won?: object, autoComplete?: true}}
+   */
+  applyHint() {
+    const active = this.activeHint;
+    if (!this.game || !active) return out();
+    const apply = active.hint.apply;
+
+    this.game.rememberHintEliminations(apply.eliminations);
+    const snapshot = this._hintNotesSnapshot;
+    this._hintNotesSnapshot = null;
+    const base = snapshot ?? this._currentUserNotes();
+    const touched = apply.touchedCells;
+    const notes = new Map();
+    for (const [cell, set] of base) {
+      if (!touched.has(cell) && set.size > 0) notes.set(cell, new Set(set));
+    }
+    for (const rewrite of apply.noteRewrites) {
+      const had = base.get(rewrite.cell);
+      const trusted = had !== undefined && had.has(this.game.board.solutionAt(rewrite.cell));
+      const next = trusted ? intersection(had, rewrite.notes) : rewrite.notes;
+      if (next.size === 0) notes.delete(rewrite.cell);
+      else notes.set(rewrite.cell, new Set(next));
+    }
+    this._setUserNotes(notes);
+
+    let won = false;
+    let lastFill = null;
+    const filled = [];
+    for (const fill of apply.fills) {
+      won = this.game.autoCompleteFill(fill.cell);
+      lastFill = fill.cell;
+      filled.push(fill.cell);
+      if (!won) this._purgeUserNotes(fill.digit, fill.cell);
+    }
+    if (!won && lastFill !== null && this.game.fastNotesOn) this.game.regenerateFastNotes();
+
+    // The eliminations stay visible with Fast Notes on: write the rewrites
+    // through to the fast layer (last — the regenerate above rebuilds it),
+    // minus the digits this plan's own fills purged.
+    if (!won && this.game.fastNotesOn) {
+      for (const rewrite of apply.noteRewrites) {
+        if (!this.game.isCellEmpty(rewrite.cell)) continue;
+        const kept = intersection(this.game.fastNotesAt(rewrite.cell), rewrite.notes);
+        for (const fill of apply.fills) {
+          const sees =
+            rowOf(fill.cell) === rowOf(rewrite.cell) ||
+            colOf(fill.cell) === colOf(rewrite.cell) ||
+            blockOf(fill.cell) === blockOf(rewrite.cell);
+          if (sees) kept.delete(fill.digit);
+        }
+        this.game.rewriteFastNotes(rewrite.cell, kept);
+      }
+    }
+
+    if (lastFill !== null) this.selected = lastFill; // a notes-only apply leaves it put
+    this.activeHint = null;
+    const o = out(null, { applied: true, fills: filled });
+    if (won) {
+      o.won = this._handleWin();
+    } else {
+      this.persist();
+      if (lastFill !== null && this._maybeAutoComplete()) o.autoComplete = true;
+    }
+    return o;
+  }
+
+  /** Reward granted for the hint gate (ads era): +1 hint. */
+  grantHintFromReward() {
+    if (!this.game) return out();
+    this.hintsLeft += 1;
+    this.resumeClock();
+    this.persist();
+    return out('success');
+  }
+
+  /** Smart Hints off: fill the selected cell with its answer (no score, no undo). */
+  _revealHint(cell) {
+    const digit = this.game.board.solutionAt(cell);
+    this.hintsLeft -= 1;
+    const won = this.game.autoCompleteFill(cell);
+    this._revealed.add(cell);
+    if (!won) this._purgeUserNotes(digit, cell);
+    if (!won && this.game.fastNotesOn) this.game.regenerateFastNotes();
+    this.game.markHintUsed();
+    const o = out(null, { revealed: cell });
+    if (won) {
+      o.won = this._handleWin();
+    } else {
+      this.persist();
+      if (this._maybeAutoComplete()) o.autoComplete = true;
+    }
+    return o;
+  }
+
+  /** Every cell's non-empty user notes (copies). */
+  _currentUserNotes() {
+    const m = new Map();
+    for (let i = 0; i < 81; i++) {
+      const n = this.game.userNotesAt(i);
+      if (n.size > 0) m.set(i, n);
+    }
+    return m;
+  }
+
+  /** Replaces the whole user-notes map, non-undoably (rebuilds the game, undo stack kept). */
+  _setUserNotes(notes) {
+    const data = this.game.toJSON();
+    data.userNotes = [...notes].filter(([, set]) => set.size > 0).map(([cell, set]) => [cell, [...set]]);
+    this.game = Game.restore(this.game.board, data);
+  }
+
+  /** Removes `digit` from the user notes of the peers of `cell`, non-undoably. */
+  _purgeUserNotes(digit, cell) {
+    const notes = new Map();
+    let changed = false;
+    for (let i = 0; i < 81; i++) {
+      const n = this.game.userNotesAt(i);
+      if (n.size === 0) continue;
+      const isPeer = i !== cell && (rowOf(i) === rowOf(cell) || colOf(i) === colOf(cell) || blockOf(i) === blockOf(cell));
+      if (isPeer && n.delete(digit)) changed = true;
+      if (n.size > 0) notes.set(i, n);
+    }
+    if (changed) this._setUserNotes(notes);
   }
 
   // ─── Auto-complete ────────────────────────────────────────────
