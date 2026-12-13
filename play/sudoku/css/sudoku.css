@@ -75,9 +75,6 @@
 /* ── status row: level · score · timer · mistakes ────────────────── */
 .status { display: flex; align-items: center; height: 30px; padding: 0 2px; font-size: 15px; font-weight: 600; color: var(--status); font-variant-numeric: tabular-nums; }
 .status > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
-.status .s-level { flex: 5; }
-.status .s-score { flex: 3; }
-.status .s-time { flex: 4; }
 .status .s-mist { flex: none; }
 .status svg { width: 14px; height: 14px; flex: none; color: var(--muted); }
 .status .s-mist.hit svg { color: var(--danger); }
@@ -432,7 +429,7 @@
 .game[data-layout="land"] .tool .cap { font-size: 11.5px; }
 .hsheet .h-inline { display: none; color: var(--ink); font-weight: 700; }
 @media (max-height: 760px) {
-  .game[data-layout="phone"] .hsheet { padding: 10px 14px 10px; gap: 6px; }
+  .game[data-layout="phone"] .hsheet { padding: 10px 14px 10px; gap: 6px; grid-template-rows: minmax(0, 1fr) auto; }
   .game[data-layout="phone"] .hsheet .h-top { display: none; }
   .game[data-layout="phone"] .hsheet .h-inline { display: inline; }
   .game[data-layout="phone"] .hsheet .h-text { font-size: 15px; line-height: 1.4; }

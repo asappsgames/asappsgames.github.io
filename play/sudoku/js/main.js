@@ -251,6 +251,7 @@ class App {
     // collapsing browser toolbar changes the visible height (the board would jump).
     this.lastW = document.documentElement.clientWidth;
     this.lastSvh = this.stableHeight();
+    matchMedia(WIDE).addEventListener?.('change', () => this.layout());
     addEventListener('resize', () => {
       const w = document.documentElement.clientWidth;
       const hh = this.stableHeight();
@@ -392,6 +393,8 @@ class App {
       if (this.session.resume('normal')) {
         this.storage.set(LAST_MODE_KEY, 'normal');
         this.afterLoad(true);
+      } else if (!document.hidden && !overlayOpen()) {
+        this.session.resumeClock();
       }
     });
   }
@@ -432,6 +435,7 @@ class App {
           }
         }
         this.message(this.t('webDailyMissing'), { error: true });
+        if (!document.hidden && !overlayOpen()) this.session.resumeClock();
         return;
       }
       this.session.clearSave('daily');
@@ -452,6 +456,8 @@ class App {
     if (!document.hidden && !overlayOpen()) this.session.resumeClock();
     if (this.session.checkAutoComplete()) this.runAutoComplete();
     this.render();
+    // A hint that was open when the page closed comes straight back (it was paid for).
+    if (this.session.reopenHintKey) setTimeout(() => this.useHint(), 300);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (animate && !reduce) {
       this.board.el.animate([{ opacity: 0.4, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,.9,.3,1)' });
@@ -505,11 +511,14 @@ class App {
     // Keys belong to the game only while focus is in it (or nowhere) and it is on screen:
     // arrow keys still scroll the article, digits typed on a link don't land on the board.
     const ae = document.activeElement;
-    if (ae && ae !== document.body && !this.game.contains(ae)) return;
+    if (ae && ae !== document.body && !this.game.contains(ae) && !ae.closest('.sbar, .s-acts')) return;
     if (!this.gameOnScreen()) return;
     const s = this.session;
     if (!s.game) return;
-    const held = e.repeat && !k.startsWith('Arrow') && k !== 'Backspace' && k !== 'Delete';
+    // The typed digit: the key itself, or (for layouts whose number row types symbols,
+    // e.g. AZERTY's &) the physical key — never a NumLock-off numpad arrow.
+    const digit = /^[1-9]$/.test(k) ? Number(k) : k.length === 1 && /^(Digit|Numpad)[1-9]$/.test(e.code) ? Number(e.code.slice(-1)) : 0;
+    const held = e.repeat && (digit || (!k.startsWith('Arrow') && k !== 'Backspace' && k !== 'Delete'));
     if (held) return; // a held key must never repeat a move (or a mistake)
     if (s.hintActive) {
       // Enter on a focused sheet button is that button's own click.
@@ -528,8 +537,7 @@ class App {
       }
       return;
     }
-    const digit = /^[1-9]$/.test(k) ? Number(k) : /^(Digit|Numpad)[1-9]$/.test(e.code) ? Number(e.code.slice(-1)) : 0;
-    if (digit && e.shiftKey) {
+    if (digit && e.shiftKey && !/^[1-9]$/.test(k)) {
       // Shift + number: the number lock (hold a key on touch screens).
       e.preventDefault();
       this.handle(s.lockedDigit === digit || s.lockedColour === digit ? s.unlockDigit() : s.canLockDigit(digit) ? s.lockDigit(digit) : null);
@@ -799,7 +807,7 @@ class App {
       if (this.L.mode === 'phone') {
         // Exactly over the tools and pad (never lower: the ad space must stay ≥150 px away).
         top = boardRect.bottom - base.top + 8;
-        bottom = Math.max(...rects.map((r) => r.bottom)) - base.top + 4;
+        bottom = Math.max(...rects.map((r) => r.bottom)) - base.top + 12; // past the keys' corners
         const screenL = -base.left + 4;
         const screenR = document.documentElement.clientWidth - base.left - 4;
         left = Math.max(screenL, Math.min(boardRect.left, ...rects.map((r) => r.left)) - base.left - 6);
@@ -1273,14 +1281,14 @@ class App {
     const s = this.session;
     // Never save over a newer game from another tab.
     const save = () => {
-      if (!this.stale) s.persist();
+      if (!this.stale && !this.saveChanged()) s.persist();
     };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         s.pauseClock();
         save();
       } else {
-        if (this.stale) this.resync();
+        if (this.stale || this.saveChanged()) this.resync();
         if (!overlayOpen()) s.resumeClock();
         // A tab left open overnight: run the day's streak check.
         if (this.streakCheckedOn !== this.daily.todayKey) {
@@ -1290,13 +1298,23 @@ class App {
       }
     });
     addEventListener('pagehide', save);
+    // Back / Forward from the page cache: storage events may arrive late, so compare the save itself.
     addEventListener('pageshow', (e) => {
-      if (e.persisted && this.stale) this.resync();
+      if (e.persisted && (this.stale || this.saveChanged())) this.resync();
     });
     // Another tab saved over this game's slot: reload it when this tab returns.
     addEventListener('storage', (e) => {
       if (e.key === `asapps.sudoku.save.${s.mode}`) this.stale = true;
     });
+  }
+
+  /** Whether the stored save of this game differs from what this tab last wrote. */
+  saveChanged() {
+    const key = `asapps.sudoku.save.${this.session.mode}`;
+    if (!(key in this.written)) return false;
+    let now = null;
+    try { now = localStorage.getItem(key); } catch { return false; }
+    return now !== this.written[key];
   }
 
   resync() {
@@ -1308,7 +1326,9 @@ class App {
     } else if (mode === 'daily' ? this.session.resume('normal') : false) {
       this.afterLoad();
     } else {
-      // The other tab finished this game: start the next one rather than replay a stale board.
+      // The other tab finished this game: start the next one rather than replay (and
+      // re-save) the stale board.
+      this.session.game = null;
       this.newGame(this.session.difficulty || 'Easy', { silent: true });
     }
   }
@@ -1329,7 +1349,22 @@ function loadPrefs(storage) {
 }
 
 async function boot() {
-  const storage = browserStorage();
+  // The storage this tab uses, remembering the raw save it last wrote (to spot newer saves from other tabs).
+  const base = browserStorage();
+  const written = {};
+  const storage = {
+    get: (k) => base.get(k),
+    set(k, v) {
+      base.set(k, v);
+      if (k.startsWith('asapps.sudoku.save.')) {
+        try { written[k] = localStorage.getItem(k); } catch { /* ignore */ }
+      }
+    },
+    remove(k) {
+      base.remove(k);
+      if (k.startsWith('asapps.sudoku.save.')) written[k] = null;
+    },
+  };
   const prefs = loadPrefs(storage);
   applyTheme(document.body, resolveTheme(prefs.theme));
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
@@ -1340,6 +1375,7 @@ async function boot() {
   });
   const i18n = await loadStrings(document.documentElement.lang || 'en');
   const app = new App({ storage, prefs, i18n });
+  app.written = written;
   window.__sudoku = app;
   await app.start();
   document.body.classList.add('ready');

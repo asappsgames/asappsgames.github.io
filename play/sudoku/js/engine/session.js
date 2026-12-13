@@ -197,10 +197,11 @@ export class Session {
       this._presentedSets.set(setKey, new Set(keys));
       for (const k of keys) this._presentedKeys.add(k);
     }
-    // A hint that was open when the page closed was charged but never shown
-    // through: give it back, and let the search find it again normally.
+    // A hint that was open when the page closed was already paid for: the next
+    // search finds the same hint again (the board can't have changed) and it is
+    // shown without a second charge. (A refund would let a reload farm hints.)
     if (typeof data.openHint === 'string') {
-      this.hintsLeft += 1;
+      this.reopenHintKey = data.openHint;
       this._presentedKeys.delete(data.openHint);
       for (const set of this._presentedSets.values()) set.delete(data.openHint);
     }
@@ -231,6 +232,7 @@ export class Session {
     this.autoCompleting = false;
     this._autoCells = [];
     this.activeHint = null;
+    this.reopenHintKey = null;
     this._hintNotesSnapshot = null;
     this._presentedKeys = new Set();
     this._presentedSets = new Map();
@@ -648,9 +650,12 @@ export class Session {
     }
     const hint = result.hint;
     if (!hint) return out(null, { message: 'noSmartHints' });
+    // A hint re-opened after a reload was paid for already.
+    const prepaid = this.reopenHintKey === hint.dedupKey;
+    this.reopenHintKey = null;
     // Deliverable — only now may the budget gate show. Nothing is recorded:
     // the board can't change behind the gate, so the next tap re-finds it.
-    if (this.hintsLeft === 0) return this._hintGate();
+    if (this.hintsLeft === 0 && !prepaid) return this._hintGate();
 
     this._presentedKeys.add(hint.dedupKey);
     const setKey = hint.technique.presentedSetKey;
@@ -659,7 +664,7 @@ export class Session {
       this._presentedSets.get(setKey).add(hint.dedupKey);
     }
     if (hint.showsCandidateOverlay) this._hintNotesSnapshot = this._currentUserNotes();
-    this.hintsLeft -= 1;
+    if (!prepaid) this.hintsLeft -= 1;
     g.markHintUsed(); // the next correct move earns the hint bonus
     this.activeHint = { hint, stepIndex: 0 };
     this.persist();

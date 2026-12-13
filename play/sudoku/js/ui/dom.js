@@ -156,6 +156,10 @@ export function pressable(el, { onTap, hold } = {}) {
     else if (state === 'held') state = 'idle';
   });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
+  // A held Enter / Space must not repeat the press (each repeat would be a click).
+  el.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.repeat) e.preventDefault();
+  });
   // A click that no pointer press produced — Enter / Space on a focused button, or a
   // screen reader / switch control activating it — is a tap too. (The click that
   // follows a pointer press is ignored: the press already acted.)

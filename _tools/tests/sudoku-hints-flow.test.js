@@ -390,19 +390,37 @@ describe('hint flow', () => {
 });
 
 describe('web: saves and open hints', () => {
-  test('a hint open when the page closed is given back on resume, and found again', () => {
+  test('a hint open when the page closed comes back on resume without a second charge (and no refund to farm)', () => {
     const storage = memoryStorage();
     const s = build({ empties: HIDDEN_SINGLE_EMPTIES, storage });
     s.useHint();
     assert.equal(s.hintsLeft, 1);
     const key = s.activeHint.hint.dedupKey;
-    // the page closes with the sheet open
+    // the page closes with the sheet open — twice
+    for (let n = 0; n < 2; n++) {
+      const again = new Session({ storage, now: () => 1, hintFinders: SMART_HINT_FINDERS });
+      assert.equal(again.resume('normal'), true);
+      assert.equal(again.hintsLeft, 1, 'no refund');
+      assert.equal(again.reopenHintKey, key);
+      again.useHint();
+      assert.equal(again.activeHint.hint.dedupKey, key, 'the same hint comes back');
+      assert.equal(again.hintsLeft, 1, 'not charged again');
+    }
+  });
+
+  test('the free re-open applies only to that hint, and even with no hints left', () => {
+    const storage = memoryStorage();
+    const s = build({ empties: K_HIDDEN_TRIPLES_FIXTURE, storage, difficulty: 'Easy' });
+    s.useHint(); // Easy: the only free hint
+    assert.equal(s.hintsLeft, 0);
     const again = new Session({ storage, now: () => 1, hintFinders: SMART_HINT_FINDERS });
-    assert.equal(again.resume('normal'), true);
-    assert.equal(again.hintsLeft, 2, 'refunded');
-    assert.equal(again.activeHint, null);
-    again.useHint();
-    assert.equal(again.activeHint.hint.dedupKey, key, 'the same hint comes back');
+    again.resume('normal');
+    const o = again.useHint();
+    assert.equal(o.gate, undefined, 'the paid hint re-opens, no gate');
+    assert.ok(again.activeHint);
+    again.applyHint();
+    const next = again.useHint();
+    assert.ok(next.gate, 'the next hint is gated again');
   });
 
   test('a corrupt save is dropped instead of loading a broken game', () => {
