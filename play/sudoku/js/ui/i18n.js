@@ -97,10 +97,23 @@ function formatArg(body, args, plural) {
   if (type === 'plural') {
     const n = Number(value);
     chosen = options[`=${n}`] ?? options[plural.select(n)] ?? options.other ?? '';
-    return format(chosen, args, plural).split('#').join(String(n));
+    // '#' is the number — replaced in the message itself, before any argument text goes in.
+    return format(replaceHash(chosen, String(n)), args, plural);
   }
   chosen = options[String(value)] ?? options.other ?? '';
   return format(chosen, args, plural);
+}
+
+/** Replaces '#' outside nested {…} (those belong to inner plurals). */
+function replaceHash(msg, n) {
+  let out = '';
+  let depth = 0;
+  for (const ch of msg) {
+    if (ch === '{') depth++;
+    else if (ch === '}') depth--;
+    out += ch === '#' && depth === 0 ? n : ch;
+  }
+  return out;
 }
 
 function parseOptions(s) {

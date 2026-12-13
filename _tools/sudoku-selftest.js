@@ -76,6 +76,16 @@ try {
   await tap(app.tools.notes.el);
   check('Notes turns off', s().game.notesMode === false);
 
+  // ── keyboard: a held key must not repeat a mistake ─────────────
+  {
+    const c = emptyCell();
+    await tap(cellEl(c));
+    const before = s().game.mistakes;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: String((s().game.board.solutionAt(c) % 9) + 1), bubbles: true, repeat: true }));
+    await sleep(30);
+    check('a held (auto-repeating) number key does nothing', s().game.mistakes === before);
+  }
+
   // ── keyboard ───────────────────────────────────────────────────
   const before = s().selected;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -97,6 +107,16 @@ try {
     const title = document.querySelector('.hsheet .h-title').textContent;
     const text = document.querySelector('.hsheet .h-text').textContent;
     check('the sheet shows a title and the step text', title.length > 0 && text.length > 10 && !/\{|\[\[/.test(text), title);
+    const adm2 = document.getElementById('ad-mob');
+    if (getComputedStyle(adm2).display !== 'none') {
+      const gapOf = () => adm2.getBoundingClientRect().top - document.querySelector('.hsheet').getBoundingClientRect().bottom;
+      check('the open hint sheet keeps ≥150 px from the ad space', gapOf() >= 150, Math.round(gapOf()));
+      scrollTo(0, 250);
+      await sleep(80);
+      check('… also when the page is scrolled', gapOf() >= 150, Math.round(gapOf()));
+      scrollTo(0, 0);
+      await sleep(80);
+    }
     for (let i = 0; i < 2; i++) await tap(document.querySelector('.hsheet .bpri'), 120);
     const lastLabel = document.querySelector('.hsheet .bpri').textContent;
     check('the last step offers Apply', lastLabel === app.t('hintApply'), lastLabel);
@@ -104,20 +124,22 @@ try {
     check('Apply closes the hint', !s().hintActive && !document.querySelector('.hsheet:not([style*="sink"])'));
   }
 
-  // ── pause, settings ────────────────────────────────────────────
-  if (getComputedStyle(document.getElementById('btn-pause')).display !== 'none' && document.getElementById('btn-pause').offsetParent) {
-    await tap(document.getElementById('btn-pause'), 350);
+  // ── pause, settings (slim bar on phones, end of the status row on wide screens) ──
+  const visible = (el) => el && el.offsetParent !== null && el.getBoundingClientRect().width > 0;
+  const pauseBtn = [document.getElementById('btn-pause'), document.querySelector('.s-acts .gbtn')].find(visible);
+  const settingsBtn = [document.getElementById('btn-settings'), document.querySelector('.s-acts .gbtn + .gbtn')].find(visible);
+  check('a Pause button is on screen', !!pauseBtn);
+  check('a Settings button is on screen', !!settingsBtn);
+  if (pauseBtn) {
+    await tap(pauseBtn, 350);
     check('Pause opens', !!dlg() && !s().running);
     await tap(dlg().querySelector('.bpri'), 350);
     check('Resume closes it', !dlg());
-    await tap(document.getElementById('btn-settings'), 350);
+  }
+  if (settingsBtn) {
+    await tap(settingsBtn, 350);
     check('Settings opens', !!dlg() && dlg().querySelectorAll('.set-row').length >= 13, dlg() && dlg().querySelectorAll('.set-row').length);
     await tap([...dlg().querySelectorAll('.btxt')].pop(), 350);
-  } else {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await sleep(350);
-    check('Escape opens Pause', !!dlg());
-    await tap(dlg().querySelector('.bpri'), 350);
   }
 
   // ── level sheet → Medium ───────────────────────────────────────
@@ -126,6 +148,11 @@ try {
   const med = [...dlg().querySelectorAll('.lrow')].find((r) => r.textContent.trim().startsWith(app.t('gDifficultyMedium')));
   await tap(med, 900);
   check('a level starts a new game', s().difficulty === 'Medium' && s().mode === 'normal' && s().game.mistakes === 0);
+  {
+    const t0 = s().elapsed;
+    await sleep(2300);
+    check('the clock runs after starting a game from the sheet', s().elapsed - t0 >= 1, s().elapsed - t0);
+  }
 
   // ── Daily Challenge ────────────────────────────────────────────
   await tap(app.status.level, 350);
@@ -135,6 +162,9 @@ try {
   if (play) {
     await tap(play, 1200);
     check("today's Daily starts", s().mode === 'daily' && !!s().dailyDate, s().dailyDate);
+    const t1 = s().elapsed;
+    await sleep(2300);
+    check('the clock runs in the Daily', s().elapsed - t1 >= 1, s().elapsed - t1);
   } else {
     fail.push('no Play button for today');
   }

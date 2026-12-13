@@ -389,6 +389,41 @@ describe('hint flow', () => {
   });
 });
 
+describe('web: saves and open hints', () => {
+  test('a hint open when the page closed is given back on resume, and found again', () => {
+    const storage = memoryStorage();
+    const s = build({ empties: HIDDEN_SINGLE_EMPTIES, storage });
+    s.useHint();
+    assert.equal(s.hintsLeft, 1);
+    const key = s.activeHint.hint.dedupKey;
+    // the page closes with the sheet open
+    const again = new Session({ storage, now: () => 1, hintFinders: SMART_HINT_FINDERS });
+    assert.equal(again.resume('normal'), true);
+    assert.equal(again.hintsLeft, 2, 'refunded');
+    assert.equal(again.activeHint, null);
+    again.useHint();
+    assert.equal(again.activeHint.hint.dedupKey, key, 'the same hint comes back');
+  });
+
+  test('a corrupt save is dropped instead of loading a broken game', () => {
+    const storage = memoryStorage();
+    const s = build({ empties: HIDDEN_SINGLE_EMPTIES, storage });
+    s.persist();
+    const save = storage.get('asapps.sudoku.save.normal');
+    for (const corrupt of [
+      { ...save, game: { ...save.game, filled: [] } },
+      { ...save, game: { ...save.game, mistakes: undefined } },
+      { ...save, elapsed: '12' },
+      { ...save, difficulty: 'Impossible' },
+    ]) {
+      storage.set('asapps.sudoku.save.normal', corrupt);
+      const fresh = new Session({ storage, now: () => 1, hintFinders: SMART_HINT_FINDERS });
+      assert.equal(fresh.resume('normal'), false);
+      assert.equal(storage.get('asapps.sudoku.save.normal'), null, 'dropped');
+    }
+  });
+});
+
 describe('finders load after first paint', () => {
   test('before setHintFinders the hint button reports pending and charges nothing', () => {
     const s = new Session({ storage: memoryStorage(), now: () => 1 });

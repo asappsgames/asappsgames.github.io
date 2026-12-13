@@ -16,6 +16,7 @@ export function closeOverlay() {
   current = null;
   cur.layer.classList.add('out');
   document.removeEventListener('keydown', cur.onKey, true);
+  setPageInert(false);
   return new Promise((done) => {
     setTimeout(() => {
       cur.layer.remove();
@@ -28,27 +29,44 @@ export function closeOverlay() {
 
 export const overlayOpen = () => current !== null;
 
+/** The page behind an overlay can't be reached by Tab or a screen reader. */
+function setPageInert(on) {
+  for (const sel of ['header.site-head', '.sbar', 'main', 'footer']) {
+    const el = document.querySelector(sel);
+    if (el) el.inert = on;
+  }
+}
+
 function open(card, { bottom = false, dismiss = null, label = '' } = {}) {
+  const restore = current ? current.restore : document.activeElement;
   if (current) {
     current.layer.remove();
     document.removeEventListener('keydown', current.onKey, true);
   }
   const scrim = h('div.scrim');
-  const layer = h(`div.layer${bottom ? '.bottom' : ''}`, { role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, scrim, card);
-  const restore = document.activeElement;
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  if (!card.hasAttribute('aria-labelledby')) card.setAttribute('aria-label', label);
+  const layer = h(`div.layer${bottom ? '.bottom' : ''}`, {}, scrim, card);
   const onKey = (e) => {
     if (e.key === 'Escape' && dismiss) {
       e.preventDefault();
       dismiss();
     } else if (e.key === 'Tab') {
-      const f = [...layer.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
-      if (!f.length) return;
+      // Keep focus inside: wrap at both ends, and from the card itself or anywhere outside.
+      const f = [...card.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
+      if (!f.length) {
+        e.preventDefault();
+        return;
+      }
       const first = f[0];
       const last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      const at = document.activeElement;
+      const inside = f.includes(at);
+      if (e.shiftKey && (at === first || !inside)) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+      } else if (!e.shiftKey && (at === last || !inside)) {
         e.preventDefault();
         first.focus();
       }
@@ -57,6 +75,7 @@ function open(card, { bottom = false, dismiss = null, label = '' } = {}) {
   if (dismiss) scrim.addEventListener('click', dismiss);
   document.addEventListener('keydown', onKey, true);
   document.querySelector('.sdk').append(layer);
+  setPageInert(true);
   current = { layer, onKey, restore };
   // Focus the card itself: screen readers announce the dialog and Tab reaches its
   // buttons, without a focus ring appearing on a button the player didn't pick.
@@ -135,7 +154,7 @@ let pillTimer = null;
 export function showMessage(host, text, { error = false, ms = 2000, action = null } = {}) {
   clearTimeout(pillTimer);
   host.replaceChildren();
-  const pill = h(`div.pill${error ? '.err' : ''}`, { role: 'status' }, h('span', {}, text));
+  const pill = h(`div.pill${error ? '.err' : ''}`, {}, h('span', {}, text));
   if (action) pill.append(button('pill-act', action.label, action.onClick));
   host.append(pill);
   pillTimer = setTimeout(() => {
@@ -170,7 +189,9 @@ export function confetti() {
   const H = innerHeight;
   const host = h('div.confetti');
   document.querySelector('.sdk').append(host);
-  const cols = ['#1E90FF', '#1873CC', '#78B6FF'];
+  // The theme's accent family (the app's popper uses the theme accent).
+  const css = getComputedStyle(document.body);
+  const cols = [css.getPropertyValue('--acc').trim() || '#1E90FF', css.getPropertyValue('--deep').trim() || '#1873CC', css.getPropertyValue('--acc-ink').trim() || '#78B6FF'];
   let seed = 7;
   const rnd = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
   const parts = [];

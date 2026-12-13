@@ -75,6 +75,24 @@ const NO_PERKS = Object.freeze({ hasExtraLifePerk: false, hasExtraHintPerk: fals
 
 const out = (feedback = null, extra = {}) => ({ feedback, ...extra });
 
+const isInt = (v) => Number.isInteger(v);
+/** A save the game can trust: the right shapes and whole-number counters. */
+function validSave(d) {
+  const g = d.game;
+  if (typeof d.difficulty !== 'string' || !DIFFICULTIES.includes(d.difficulty)) return false;
+  if (d.elapsed != null && !(isInt(d.elapsed) && d.elapsed >= 0)) return false;
+  if (d.hintsLeft != null && !(isInt(d.hintsLeft) && d.hintsLeft >= 0)) return false;
+  if (typeof g.puzzle !== 'string' || typeof g.solution !== 'string' || !Array.isArray(g.filled)) return false;
+  if (!['score', 'mistakes', 'allowedMistakes', 'streak', 'scoringTimer', 'freeUndosRemaining'].every((k) => isInt(g[k]))) return false;
+  const filled = new Map(g.filled);
+  for (let i = 0; i < 81; i++) {
+    const c = g.puzzle[i];
+    if (c !== '.' && c !== '0' && filled.get(i) !== c.charCodeAt(0) - 48) return false; // every given is placed
+  }
+  for (const [i, v] of g.filled) if (!isInt(i) || i < 0 || i > 80 || g.solution.charCodeAt(i) - 48 !== v) return false;
+  return true;
+}
+
 export class Session {
   /**
    * @param {object} deps
@@ -157,6 +175,7 @@ export class Session {
     const data = this._read(KEY.save(mode));
     if (!data || data.v !== 1 || !data.game) return false;
     try {
+      if (!validSave(data)) throw new Error('corrupt save');
       const board = Board.fromStrings(data.game.puzzle, data.game.solution);
       this.game = Game.restore(board, data.game);
     } catch {
@@ -177,6 +196,13 @@ export class Session {
       if (!Array.isArray(keys) || keys.length === 0) continue;
       this._presentedSets.set(setKey, new Set(keys));
       for (const k of keys) this._presentedKeys.add(k);
+    }
+    // A hint that was open when the page closed was charged but never shown
+    // through: give it back, and let the search find it again normally.
+    if (typeof data.openHint === 'string') {
+      this.hintsLeft += 1;
+      this._presentedKeys.delete(data.openHint);
+      for (const set of this._presentedSets.values()) set.delete(data.openHint);
     }
     return true;
   }
@@ -224,6 +250,7 @@ export class Session {
       fastNotesUnlocked: this.fastNotesUnlocked,
       revealed: [...this._revealed],
       presentedHints: Object.fromEntries([...this._presentedSets].map(([k, set]) => [k, [...set]])),
+      openHint: this.activeHint ? this.activeHint.hint.dedupKey : null,
       game: this.game.toJSON(),
     });
   }

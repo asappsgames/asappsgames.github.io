@@ -21,7 +21,11 @@ export class Sound {
 
   /** Call from a user gesture: creates the audio context and loads the sounds. */
   unlock() {
-    if (this.ctx || typeof window === 'undefined') return;
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return;
+    }
+    if (typeof window === 'undefined') return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();

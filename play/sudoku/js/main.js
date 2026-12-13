@@ -31,6 +31,8 @@ import {
 const WEB_DAILY_LAUNCH = new Date(2026, 11, 13); // TODO at publish: the publish day
 const PREFS_KEY = 'asapps.sudoku.prefs';
 const LAST_LEVEL_KEY = 'asapps.sudoku.lastLevel';
+const LAST_MODE_KEY = 'asapps.sudoku.lastMode';
+const WIDE = '(min-width: 900px) and (min-height: 521px)';
 const LEVEL_KEYS = {
   Beginner: 'gDifficultyBeginner', Easy: 'gDifficultyEasy', Medium: 'gDifficultyMedium', Hard: 'gDifficultyHard',
   Expert: 'gDifficultyExpert', Master: 'gDifficultyMaster', Diabolical: 'gDifficultyDiabolical', Clues17: 'gDifficultyClues17',
@@ -65,18 +67,52 @@ class App {
       storage,
       settings: prefs.settings,
       perks: () => perksFrom(this.streak),
-      streak: { recordGameCompletion: () => this.streak.recordGameCompletion() },
+      // The app checks the shield before recording a win (a long-open tab can cross days).
+      streak: {
+        recordGameCompletion: () => {
+          if (this.streak.checkAndUseStreakShield() === StreakShieldResult.repairable) this.streak.declineStreakRepair();
+          return this.streak.recordGameCompletion();
+        },
+      },
       awardCup: (date, r) => this.daily.awardCup(date, r),
     });
-    this.hintsReady = import('./engine/hints/index.js').then((m) => {
-      this.session.setHintFinders(m.SMART_HINT_FINDERS);
-      return true;
-    });
+    this.hintsReady = this.loadHints();
     this.view = { popCell: null, shakeCell: null };
     this.scoreQueue = [];
-    this.userPaused = false;
+    this.timers = new Set();
+    this.busy = false;
     this.stale = false;
     this.build();
+  }
+
+  /** The Smart Hint engine loads after first paint; a failed load can be retried. */
+  loadHints() {
+    return import('./engine/hints/index.js')
+      .then((m) => {
+        this.session.setHintFinders(m.SMART_HINT_FINDERS);
+        return true;
+      })
+      .catch(() => {
+        this.hintsReady = null;
+        return false;
+      });
+  }
+
+  /** setTimeout that a new game cancels (win menu, game-over dialog, banners). */
+  later(fn, ms) {
+    const id = setTimeout(() => {
+      this.timers.delete(id);
+      fn();
+    }, ms);
+    this.timers.add(id);
+    return id;
+  }
+
+  clearTimers() {
+    for (const id of this.timers) clearTimeout(id);
+    this.timers.clear();
+    clearTimeout(this.scoreTimer);
+    this.scoreQueue = [];
   }
 
   // ─── building the page ───────────────────────────────────────────
@@ -87,6 +123,11 @@ class App {
     // Slim bar buttons (static HTML) and the site header's Get the app link.
     pressable(document.getElementById('btn-pause'), { onTap: () => this.openPause() });
     pressable(document.getElementById('btn-settings'), { onTap: () => this.openSettings() });
+    // Pause and Settings for wide layouts, where the slim bar is hidden: at the end of the status row.
+    const actPause = h('button.gbtn', { type: 'button', 'aria-label': t('webPause'), html: glyph('pause') });
+    const actSettings = h('button.gbtn', { type: 'button', 'aria-label': t('webSettings'), html: glyph('gear') });
+    pressable(actPause, { onTap: () => this.openPause() });
+    pressable(actSettings, { onTap: () => this.openSettings() });
 
     this.status = {
       el: h('div.status'),
@@ -97,11 +138,14 @@ class App {
     };
     pressable(this.status.level, { onTap: () => (this.session.mode === 'daily' ? this.openCalendar() : this.openLevels()) });
     this.status.mistWrap = h('span.s-mist', { html: STATUS.heart }, this.status.mist);
+    this.status.scoreWrap = h('span.s-score', { html: STATUS.star }, this.status.score);
+    this.status.timeWrap = h('span.s-time', { html: STATUS.clock }, this.status.time);
     this.status.el.append(
       h('span.s-level', {}, this.status.level),
-      h('span.s-score', { html: STATUS.star }, this.status.score),
-      h('span.s-time', { html: STATUS.clock }, this.status.time),
+      this.status.scoreWrap,
+      this.status.timeWrap,
       this.status.mistWrap,
+      h('span.s-acts', {}, actPause, actSettings),
     );
 
     this.board = new BoardView({
@@ -109,6 +153,7 @@ class App {
       label: (i, c) => this.cellLabel(i, c),
     });
     this.board.grid.setAttribute('aria-label', t('webBoardLabel'));
+    this.board.deferTap = () => this.session.lockedDigit !== null || this.session.lockedColour !== null;
 
     this.tools = {};
     const tool = (key, labelKey, hold) => {
@@ -118,7 +163,7 @@ class App {
       const ring = h('span.hold', { hidden: true, html: '<svg viewBox="0 0 100 100" width="100%" height="100%"><circle cx="50" cy="50" r="48" pathLength="1" stroke-dasharray="0 1"/></svg>' });
       disc.append(badge, ring);
       const cap = h('span.cap', {}, t(labelKey));
-      const b = h('button.tool', { type: 'button', 'aria-label': t(labelKey) }, disc, cap);
+      const b = h('button.tool', { type: 'button' }, disc, cap);
       this.tools[key] = { el: b, img, badge, cap, ring, labelKey };
       pressable(b, { onTap: () => this.onTool(key), hold });
       return b;
@@ -164,7 +209,7 @@ class App {
       tool('hint', 'gSmartHint'));
 
     this.keys = [];
-    this.padEl = h('div.pad', { role: 'group', 'aria-label': 'Numbers' });
+    this.padEl = h('div.pad', { role: 'group', 'aria-label': t('webNumbers') });
     for (let d = 1; d <= 9; d++) {
       const kd = h('span.kd', {}, String(d));
       const kc = h('span.kc', {}, '9');
@@ -190,7 +235,7 @@ class App {
       });
     }
 
-    this.msgs = h('div.msgs');
+    this.msgs = h('div.msgs', { role: 'status', 'aria-live': 'polite' }); // one stable live region for messages
     this.side = h('div.side');
     this.game = h('div.game', {}, this.status.el, this.board.el, this.toolsEl, this.padEl, this.msgs);
     stage.replaceChildren(this.game);
@@ -202,17 +247,46 @@ class App {
     });
 
     this.layout();
-    addEventListener('resize', () => this.layout());
-    visualViewport?.addEventListener('resize', () => this.layout());
+    // Re-lay out on width / orientation changes only: not when a pinch-zoom or a
+    // collapsing browser toolbar changes the visible height (the board would jump).
+    this.lastW = document.documentElement.clientWidth;
+    this.lastSvh = this.stableHeight();
+    addEventListener('resize', () => {
+      const w = document.documentElement.clientWidth;
+      const hh = this.stableHeight();
+      if (w !== this.lastW || Math.abs(hh - this.lastSvh) > 40) {
+        this.lastW = w;
+        this.lastSvh = hh;
+        this.layout();
+      }
+    });
     document.addEventListener('keydown', (e) => this.onKey(e));
-    document.addEventListener('pointerdown', () => this.sound.unlock(), { once: true, capture: true });
-    document.addEventListener('keydown', () => this.sound.unlock(), { once: true, capture: true });
+    // Audio may only start from a user gesture; iOS wants a click / touchend, others a press.
+    for (const type of ['pointerdown', 'pointerup', 'click', 'keydown']) {
+      document.addEventListener(type, () => this.sound.unlock(), { once: true, capture: true });
+    }
     this.fillStaticText();
   }
 
   /** The install card / promo text in the page is static HTML; only the QR alt needs the translator. */
   fillStaticText() {
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = this.t(el.dataset.t);
+    for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', this.t(el.dataset.tAria));
+  }
+
+  /** The small-viewport height (browser toolbars shown): stable while the page scrolls. */
+  stableHeight() {
+    if (!this.svhProbe) {
+      this.svhProbe = h('div', { 'aria-hidden': 'true', style: { position: 'fixed', top: '0', left: '0', width: '0', height: '100svh', visibility: 'hidden', pointerEvents: 'none' } });
+      document.body.append(this.svhProbe);
+    }
+    return this.svhProbe.offsetHeight || innerHeight;
+  }
+
+  /** True while the board is at least partly on screen (keyboard play acts only then). */
+  gameOnScreen() {
+    const r = this.board.el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
   }
 
   layout() {
@@ -221,11 +295,14 @@ class App {
     const barH = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
     const headH = head && getComputedStyle(head).display !== 'none' ? head.offsetHeight : 0;
     const W = document.documentElement.clientWidth;
-    const H = (window.visualViewport?.height || innerHeight) - barH - headH;
-    const L = computeLayout(W, H);
+    const H = this.stableHeight() - barH - headH;
+    // One breakpoint for CSS and JS: the media query the stylesheet uses.
+    const L = computeLayout(W, H, { wide: matchMedia(WIDE).matches, tools: this.session.settings.undoButton ? 5 : 4 });
     this.L = L;
     applyLayout(this.game, L);
-    // Arrange the controls for the mode.
+    // Arrange the controls for the mode. Desk: the pad column comes first in the
+    // DOM too, so keyboard focus moves left to right as the eye does.
+    for (const c of [this.toolsEl, this.padEl, this.side]) c.inert = false;
     if (L.mode === 'phone') {
       if (this.side.isConnected) {
         this.game.insertBefore(this.toolsEl, this.msgs);
@@ -234,13 +311,14 @@ class App {
       }
     } else {
       this.side.replaceChildren(...(L.mode === 'desk' ? [this.padEl, this.toolsEl] : [this.toolsEl, this.padEl]));
-      this.game.insertBefore(this.side, this.msgs);
+      if (L.mode === 'desk') this.game.insertBefore(this.side, this.board.el);
+      else this.game.insertBefore(this.side, this.msgs);
     }
     document.querySelector('.play').classList.toggle('with-rail', L.rail);
     const rail = document.querySelector('.rail');
     if (rail) {
       rail.hidden = !L.rail;
-      rail.style.marginLeft = L.rail ? '158px' : ''; // ≥150 px (AdSense), with room for rounding
+      rail.style.marginInlineStart = L.rail ? '158px' : ''; // ≥150 px (AdSense), with room for rounding
     }
     this.board.resize(L.side);
     if (this.session.game) this.render();
@@ -250,60 +328,132 @@ class App {
 
   async start() {
     const url = new URL(location.href);
-    const dailyParam = url.searchParams.get('daily');
-    if (dailyParam !== null) {
-      await this.startDaily(DailyRules.parseDateKey(dailyParam) ? dailyParam : this.daily.todayKey, { fromLink: true });
-    } else if (!this.session.resume('normal')) {
+    const param = url.searchParams.get('daily');
+    // A Daily save whose day can no longer be played (it locked at midnight) is dropped.
+    const dailySave = this.session.savedInfo('daily');
+    if (dailySave && !this.playableDay(dailySave.dailyDate)) this.session.clearSave('daily');
+    if (param !== null) {
+      // A ?daily= link opens that day only when it can be played; otherwise today's.
+      history.replaceState(null, '', url.pathname + url.hash);
+      const key = this.playableDay(param) ? param : this.daily.todayKey;
+      await this.startDaily(key, { fromLink: true, confirm: false });
+    } else if (this.storage.get(LAST_MODE_KEY) === 'daily' && this.session.savedInfo('daily')) {
+      this.session.resume('daily');
+      this.afterLoad();
+    } else if (this.session.resume('normal')) {
+      this.afterLoad();
+    } else {
       const last = this.storage.get(LAST_LEVEL_KEY);
       await this.newGame(DIFFICULTIES.includes(last) ? last : 'Easy', { silent: true });
-    } else {
-      this.afterLoad();
     }
     this.startClock();
     this.watchLifecycle();
     // The app's open-time streak check: a missed day breaks the streak (no repair offer without ads).
+    this.streakCheckedOn = this.daily.todayKey;
     setTimeout(() => this.checkStreak(), 700);
   }
 
-  async newGame(difficulty, { silent = false } = {}) {
-    await closeOverlay();
-    const p = await this.puzzles.classic(difficulty);
-    this.session.clearSave('normal');
-    this.session.start({ puzzle: p.puzzle, solution: p.solution, difficulty, mode: 'normal' });
-    this.storage.set(LAST_LEVEL_KEY, difficulty);
-    track('sudoku_game_start', { mode: 'classic', difficulty });
-    this.afterLoad(!silent);
+  /** Whether a 'yyyy-MM-dd' Daily can be played now (today, or an earned / unlocked day). */
+  playableDay(key) {
+    const day = typeof key === 'string' ? DailyRules.parseDateKey(key) : null;
+    return !!day && this.daily.canPlay(day);
   }
 
-  async startDaily(dateKey, { fromLink = false, restart = false } = {}) {
-    await closeOverlay();
+  /** Runs `fn` unless a game is already being started (double taps, racing rows). */
+  async once(fn) {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      await fn();
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  newGame(difficulty, { silent = false } = {}) {
+    return this.once(async () => {
+      this.session.persist(); // keep the clock of the game being left
+      await closeOverlay();
+      const p = await this.puzzles.classic(difficulty);
+      this.session.clearSave('normal');
+      this.session.start({ puzzle: p.puzzle, solution: p.solution, difficulty, mode: 'normal' });
+      this.storage.set(LAST_LEVEL_KEY, difficulty);
+      this.storage.set(LAST_MODE_KEY, 'normal');
+      track('sudoku_game_start', { mode: 'classic', difficulty });
+      this.afterLoad(!silent);
+    });
+  }
+
+  /** Back to the saved Classic game (from a Daily). */
+  continueClassic() {
+    return this.once(async () => {
+      this.session.persist();
+      await closeOverlay();
+      if (this.session.resume('normal')) {
+        this.storage.set(LAST_MODE_KEY, 'normal');
+        this.afterLoad(true);
+      }
+    });
+  }
+
+  async startDaily(dateKey, { fromLink = false, restart = false, confirm = true } = {}) {
+    // Starting a different day's Daily would discard an unfinished one: ask first (as the app does).
     const saved = this.session.savedInfo('daily');
-    if (!restart && saved && saved.dailyDate === dateKey) {
-      this.session.resume('daily');
+    if (confirm && !restart && saved && saved.dailyDate && saved.dailyDate !== dateKey) {
+      const fmt = new Intl.DateTimeFormat(this.i18n.lang, { weekday: 'long', day: 'numeric', month: 'long' });
+      const day = fmt.format(DailyRules.parseDateKey(dateKey));
+      const other = fmt.format(DailyRules.parseDateKey(saved.dailyDate));
+      dialog({
+        title: this.t('dcDiscardTitle'),
+        body: this.t('dcDiscardBody', { day, other }),
+        sec: { label: this.t('dlgCancel'), onClick: () => this.close(() => this.openCalendar()) },
+        prim: { label: this.t('dcStart'), onClick: () => this.startDaily(dateKey, { confirm: false }) },
+        dismiss: () => this.close(() => this.openCalendar()),
+      });
+      return;
+    }
+    await this.once(async () => {
+      this.session.persist();
+      await closeOverlay();
+      if (!restart && saved && saved.dailyDate === dateKey) {
+        this.session.resume('daily');
+        this.storage.set(LAST_MODE_KEY, 'daily');
+        this.afterLoad(true);
+        return;
+      }
+      const p = await this.puzzles.daily(dateKey);
+      if (!p) {
+        if (fromLink && !this.session.game) {
+          if (this.session.resume('normal')) this.afterLoad();
+          else {
+            const pz = await this.puzzles.classic('Easy');
+            this.session.start({ puzzle: pz.puzzle, solution: pz.solution, difficulty: 'Easy', mode: 'normal' });
+            this.afterLoad();
+          }
+        }
+        this.message(this.t('webDailyMissing'), { error: true });
+        return;
+      }
+      this.session.clearSave('daily');
+      this.session.start({ puzzle: p.puzzle, solution: p.solution, difficulty: p.level, mode: 'daily', dailyDate: dateKey });
+      this.storage.set(LAST_MODE_KEY, 'daily');
+      track('sudoku_game_start', { mode: 'daily', difficulty: p.level });
       this.afterLoad(true);
-      return;
-    }
-    const p = await this.puzzles.daily(dateKey);
-    if (!p) {
-      if (fromLink && !this.session.game && !this.session.resume('normal')) await this.newGame('Easy', { silent: true });
-      this.message(this.t('webDailyMissing'), { error: true });
-      return;
-    }
-    this.session.clearSave('daily');
-    this.session.start({ puzzle: p.puzzle, solution: p.solution, difficulty: p.level, mode: 'daily', dailyDate: dateKey });
-    track('sudoku_game_start', { mode: 'daily', difficulty: p.level });
-    this.afterLoad(true);
+    });
   }
 
   afterLoad(animate = false) {
+    this.clearTimers();
+    clearInterval(this.autoTimer);
+    this.autoTimer = null;
     this.hintSheet.hide();
     hideMessage(this.msgs);
-    this.scoreQueue = [];
     this.view.popCell = null;
     if (!document.hidden && !overlayOpen()) this.session.resumeClock();
     if (this.session.checkAutoComplete()) this.runAutoComplete();
     this.render();
-    if (animate) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (animate && !reduce) {
       this.board.el.animate([{ opacity: 0.4, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,.9,.3,1)' });
     }
   }
@@ -334,60 +484,89 @@ class App {
     this.tools.hint.el.classList.remove('down');
     let o = this.session.useHint();
     if (o.pending) {
-      await this.hintsReady;
+      const ok = await (this.hintsReady || (this.hintsReady = this.loadHints()));
+      if (!ok) {
+        this.sound.feedback('warning');
+        this.message(this.t('hintNoSmartHints'), { error: true, ms: 3000 });
+        return;
+      }
       o = this.session.useHint();
     }
     this.handle(o);
   }
 
   onKey(e) {
-    if (e.defaultPrevented || e.metaKey && e.key !== 'z' || e.altKey) return;
+    const k = e.key;
+    const zKey = k === 'z' || k === 'Z';
+    if (e.defaultPrevented || e.altKey || ((e.ctrlKey || e.metaKey) && !zKey)) return;
     const target = e.target;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
     if (overlayOpen()) return;
+    // Keys belong to the game only while focus is in it (or nowhere) and it is on screen:
+    // arrow keys still scroll the article, digits typed on a link don't land on the board.
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && !this.game.contains(ae)) return;
+    if (!this.gameOnScreen()) return;
     const s = this.session;
     if (!s.game) return;
+    const held = e.repeat && !k.startsWith('Arrow') && k !== 'Backspace' && k !== 'Delete';
+    if (held) return; // a held key must never repeat a move (or a mistake)
     if (s.hintActive) {
-      if (e.key === 'ArrowRight' || e.key === 'Enter') {
+      // Enter on a focused sheet button is that button's own click.
+      if (k === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return;
+      if (k === 'ArrowRight' || k === 'Enter') {
         e.preventDefault();
         const a = s.activeHint;
         if (a.stepIndex >= a.hint.steps.length - 1) this.handle(s.applyHint());
         else { s.hintNextStep(); this.render(); }
-      } else if (e.key === 'ArrowLeft') {
+      } else if (k === 'ArrowLeft') {
         e.preventDefault();
         s.hintPrevStep();
         this.render();
+      } else if (k === 'Escape' || k === 'p' || k === 'P') {
+        this.openPause();
       }
       return;
     }
-    const k = e.key;
-    if (/^[1-9]$/.test(k)) {
+    const digit = /^[1-9]$/.test(k) ? Number(k) : /^(Digit|Numpad)[1-9]$/.test(e.code) ? Number(e.code.slice(-1)) : 0;
+    if (digit && e.shiftKey) {
+      // Shift + number: the number lock (hold a key on touch screens).
       e.preventDefault();
-      this.flashKey(Number(k));
-      this.handle(s.inputDigit(Number(k)));
+      this.handle(s.lockedDigit === digit || s.lockedColour === digit ? s.unlockDigit() : s.canLockDigit(digit) ? s.lockDigit(digit) : null);
+    } else if (digit) {
+      e.preventDefault();
+      this.flashKey(digit);
+      this.handle(s.inputDigit(digit));
     } else if (k.startsWith('Arrow')) {
       e.preventDefault();
       const r = rowOf(s.selected);
       const c = colOf(s.selected);
-      const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
-      const next = ((r + dr + 9) % 9) * 9 + ((c + dc + 9) % 9);
+      const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k] || [0, 0];
       // Moving with the keyboard only selects (a locked digit is not entered).
-      s.selected = next;
+      s.selected = ((r + dr + 9) % 9) * 9 + ((c + dc + 9) % 9);
       this.render();
+    } else if ((k === 'Backspace' || k === 'Delete') && e.shiftKey) {
+      // Shift + Backspace: clear every note (hold Erase on touch screens).
+      e.preventDefault();
+      const r = s.beginHoldClear();
+      if (r.start === 'run') this.handle(s.completeHoldClear(s.colourMode));
+      else if (r.start === 'consumed') this.message(this.t('gFastNotesAreOn'));
     } else if (k === 'Backspace' || k === 'Delete' || k === '0') {
       e.preventDefault();
       this.handle(s.erase());
-    } else if ((k === 'z' || k === 'Z') && (e.ctrlKey || e.metaKey)) {
+    } else if (zKey && (e.ctrlKey || e.metaKey) || k === 'u' || k === 'U') {
+      // Undo from the keyboard follows the Undo button setting (off by default, as in the app).
+      if (!s.settings.undoButton) return;
       e.preventDefault();
       this.handle(s.undo());
     } else if (k === 'n' || k === 'N') {
       this.handle(s.toggleNotes());
+    } else if (k === 'c' || k === 'C') {
+      this.handle(s.toggleColourMode());
     } else if (k === 'f' || k === 'F') {
       this.handle(s.toggleFastNotes());
     } else if (k === 'h' || k === 'H') {
       this.useHint();
-    } else if (k === 'u' || k === 'U') {
-      this.handle(s.undo());
     } else if (k === 'Escape' || k === 'p' || k === 'P') {
       this.openPause();
     }
@@ -418,7 +597,7 @@ class App {
     }
     this.render();
     if (o.gate) this.openGate(o.gate);
-    if (o.gameOver) setTimeout(() => this.openGameOver(), 450);
+    if (o.gameOver) this.later(() => this.openGameOver(), 450);
     if (o.won) this.onWin(o.won);
     if (o.autoComplete) this.runAutoComplete();
     this.view.popCell = null;
@@ -472,6 +651,7 @@ class App {
   runAutoComplete() {
     clearInterval(this.autoTimer);
     this.autoTimer = setInterval(() => {
+      if (overlayOpen() || document.hidden) return; // wait behind Pause, as the clock does
       const r = this.session.autoCompleteStep();
       if (r.cell != null) {
         this.sound.play('tap');
@@ -514,6 +694,8 @@ class App {
     this.status.score.textContent = num(g.score, this.i18n.lang);
     this.status.time.textContent = clock(s.elapsed);
     this.status.mist.textContent = `${g.mistakes}/${g.allowedMistakes}`;
+    this.status.scoreWrap.setAttribute('aria-label', `${t('hiScore')} ${num(g.score, this.i18n.lang)}`);
+    this.status.mistWrap.setAttribute('aria-label', `${t('dlgMistakes')} ${g.mistakes}/${g.allowedMistakes}`);
     this.status.mistWrap.classList.toggle('hit', g.mistakes > 0);
     this.status.el.classList.toggle('no-score', !set.displayScore);
     this.status.el.classList.toggle('no-time', !set.displayTimer);
@@ -522,7 +704,8 @@ class App {
     const sel = s.selected;
     const selVal = g.valueAt(sel) || 0;
     const locked = s.lockedDigit;
-    const emphasis = locked || (g.isCorrectAt(sel) || g.board.isGiven(sel) ? selVal : 0) || null;
+    // No same-number emphasis while a hint is open (it would compete with the hint's drawing).
+    const emphasis = s.hintActive ? null : locked || (g.isCorrectAt(sel) || g.board.isGiven(sel) ? selVal : 0) || null;
     const wash = new Set();
     const same = new Set();
     if (!s.hintActive) {
@@ -557,7 +740,12 @@ class App {
 
     // tools
     const tl = this.tools;
-    tl.undo.el.hidden = !set.undoButton;
+    this.toolsEl.classList.toggle('five', !!set.undoButton);
+    if (tl.undo.el.hidden !== !set.undoButton) {
+      tl.undo.el.hidden = !set.undoButton;
+      this.layout(); // 4 or 5 tools change the column sizes
+      return;
+    }
     this.setBadge(tl.undo, set.undoButton ? String(g.freeUndosRemaining) : '', false);
     this.setBadge(tl.fast, s.fastNotesUnlocked ? (g.fastNotesOn ? 'ON' : 'OFF') : 'lock', g.fastNotesOn);
     tl.fast.el.classList.toggle('on', g.fastNotesOn);
@@ -568,45 +756,55 @@ class App {
     tl.notes.el.classList.toggle('on', g.notesMode || colour);
     tl.hint.cap.textContent = t(set.smartHints ? 'gSmartHint' : 'gHint');
     this.setBadge(tl.hint, s.hintsLeft > 0 ? String(s.hintsLeft) : 'lock', s.hintsLeft > 0);
+    // Screen readers: the visible caption plus its state.
+    const lockWord = t('dcLocked');
+    tl.erase.el.setAttribute('aria-label', t('gErase'));
+    tl.undo.el.setAttribute('aria-label', `${t('gUndo')}, ${g.freeUndosRemaining}`);
+    tl.fast.el.setAttribute('aria-label', s.fastNotesUnlocked ? t('gFastNotes') : `${t('gFastNotes')}, ${lockWord}`);
+    tl.fast.el.setAttribute('aria-pressed', String(!!g.fastNotesOn));
+    tl.notes.el.setAttribute('aria-label', t(colour ? 'gColor' : 'gNotes'));
+    tl.notes.el.setAttribute('aria-pressed', String(!!(g.notesMode || colour)));
+    tl.hint.el.setAttribute('aria-label', `${t(set.smartHints ? 'gSmartHint' : 'gHint')}, ${s.hintsLeft > 0 ? s.hintsLeft : lockWord}`);
 
     // pad
     for (let d = 1; d <= 9; d++) {
       const k = this.keys[d - 1];
       const left = g.remainingForDigit(d);
+      const down = k.el.classList.contains('down') ? ' down' : ''; // keep a press flash across renders
       if (colour) {
-        k.el.className = `key colour${s.lockedColour === d ? ' locked' : ''}`;
+        k.el.className = `key colour${s.lockedColour === d ? ' locked' : ''}${down}`;
         k.el.style.setProperty('--swatch', CELL_COLOURS[d - 1]);
         k.kc.textContent = '';
         k.el.setAttribute('aria-label', `${t('gColor')} ${d}`);
       } else {
-        k.el.className = `key${left <= 0 ? ' done' : ''}${locked === d ? ' locked' : ''}${g.notesMode ? ' notes' : ''}`;
+        k.el.className = `key${left <= 0 ? ' done' : ''}${locked === d ? ' locked' : ''}${g.notesMode ? ' notes' : ''}${down}`;
         k.kc.textContent = left > 0 ? String(left) : '';
-        k.el.setAttribute('aria-label', String(d));
+        k.el.setAttribute('aria-label', t('webKeyLabel', { digit: d, count: Math.max(0, left) }));
       }
+      k.el.setAttribute('aria-pressed', String(locked === d || (colour && s.lockedColour === d)));
       k.el.tabIndex = !colour && left <= 0 ? -1 : 0;
     }
 
     // hint sheet over the controls
     const controls = this.L.mode === 'phone' ? [this.toolsEl, this.padEl] : [this.side];
+    for (const c of [this.toolsEl, this.padEl, this.side]) c.inert = false;
     if (s.activeHint) {
-      // Phone: from just under the board to the bottom of the screen (the
-      // tools and pad are underneath); desk / landscape: over the pad column.
       const base = this.game.getBoundingClientRect();
       const rects = controls.map((c) => c.getBoundingClientRect());
-      const viewBottom = (window.visualViewport?.height || innerHeight) - base.top - 8;
+      const boardRect = this.board.el.getBoundingClientRect();
       let top;
       let bottom;
       let left;
       let width;
-      const boardRect = this.board.el.getBoundingClientRect();
       if (this.L.mode === 'phone') {
-        // Cover the tools and pad (they are wider than the board) down to the screen bottom.
-        top = boardRect.bottom - base.top + 10;
-        bottom = Math.max(viewBottom, Math.max(...rects.map((r) => r.bottom)) - base.top + 4);
-        const l = Math.min(boardRect.left, ...rects.map((r) => r.left)) - base.left - 6;
-        const r = Math.max(boardRect.right, ...rects.map((r) => r.right)) - base.left + 6;
-        left = l;
-        width = r - l;
+        // Exactly over the tools and pad (never lower: the ad space must stay ≥150 px away).
+        top = boardRect.bottom - base.top + 8;
+        bottom = Math.max(...rects.map((r) => r.bottom)) - base.top + 4;
+        const screenL = -base.left + 4;
+        const screenR = document.documentElement.clientWidth - base.left - 4;
+        left = Math.max(screenL, Math.min(boardRect.left, ...rects.map((r) => r.left)) - base.left - 6);
+        const right = Math.min(screenR, Math.max(boardRect.right, ...rects.map((r) => r.right)) - base.left + 6);
+        width = right - left;
       } else {
         top = Math.min(...rects.map((r) => r.top)) - base.top - 8;
         bottom = Math.max(...rects.map((r) => r.bottom)) - base.top + 8;
@@ -615,7 +813,7 @@ class App {
         if (this.L.mode === 'desk') {
           // A little wider than the pad column, into the gap before the board.
           width = Math.min(320, colR - colL + 48);
-          left = Math.max(-((base.left) - 8), (colL + colR) / 2 - width / 2);
+          left = Math.max(-(base.left - 8), (colL + colR) / 2 - width / 2);
           left = Math.min(left, boardRect.left - base.left - 12 - width);
         } else {
           left = Math.max(colL - 8, boardRect.right - base.left + 8);
@@ -631,7 +829,6 @@ class App {
       for (const c of controls) c.inert = true;
     } else {
       this.hintSheet.hide();
-      for (const c of controls) c.inert = false;
     }
   }
 
@@ -657,13 +854,15 @@ class App {
 
   // ─── dialogs ─────────────────────────────────────────────────────
 
+  /**
+   * Opens an overlay with the clock stopped. The clock only ever ticks while
+   * no overlay is open (see startClock), so an overlay that replaces another,
+   * or a game started from a sheet, can never leave it frozen.
+   */
   pauseFor(fn) {
-    const wasRunning = this.session.running;
     this.session.pauseClock();
-    this.userPaused = true;
     fn(() => {
-      this.userPaused = false;
-      if (wasRunning || (!this.session.won && !this.session.gameOver)) this.session.resumeClock();
+      if (!this.session.won && !this.session.gameOver) this.session.resumeClock();
     });
   }
 
@@ -690,7 +889,7 @@ class App {
       const lvl = t(LEVEL_KEYS[s.difficulty] || 'gDifficultyMedium');
       this.pauseFor((resume) => {
         dialog({
-          art: 'hint.webp', artW: 72, title: t('gSmartHint'),
+          art: 'hint.webp', artW: 72, title: t(s.settings.smartHints ? 'gSmartHint' : 'gHint'),
           body: `${free === 0 ? t('webHintsNotOnLevel', { level: lvl }) : t('webHintsNoneLeft')} ${t('webHintsStreak')}`,
           mid: this.streakWell(CompletionStreak.extraHintDaysRequired),
           prim: { label: t('dlgOk'), onClick: () => this.close(resume) },
@@ -725,7 +924,8 @@ class App {
       h('div.track', {}, h('i', { style: { width: `${pct}%` } })));
   }
 
-  openGameOver() {
+  async openGameOver() {
+    if (overlayOpen()) await closeOverlay(); // e.g. Pause opened in the last moment
     const t = this.t;
     const s = this.session;
     const daily = s.mode === 'daily';
@@ -746,15 +946,22 @@ class App {
   onWin(summary) {
     if (!summary) return;
     const t = this.t;
+    clearTimeout(this.scoreTimer); // bonus banners stop at the win, as in the app
+    this.scoreQueue = [];
     this.sound.play('win');
     this.sound.feedback('success');
     track('sudoku_win', { mode: summary.mode, difficulty: summary.difficulty, mistakes: summary.mistakes });
-    const delay = summary.penalty > 0 ? 1700 : 900;
-    if (summary.penalty > 0) {
-      setTimeout(() => this.message(`${summary.mistakes} ${t('dlgMistakes')}  −${num(summary.penalty, this.i18n.lang)}`, { error: true, ms: 1500 }), 650);
+    // The app shows the mistake penalty line for the Daily; Classic settles it in the score.
+    const showPenalty = summary.penalty > 0 && summary.mode === 'daily';
+    const delay = showPenalty ? 1700 : 900;
+    if (showPenalty) {
+      this.later(() => this.message(`${summary.mistakes} ${t('dlgMistakes')}  \u2212${num(summary.penalty, this.i18n.lang)}`, { error: true, ms: 1500 }), 650);
     }
-    setTimeout(() => this.render(), delay - 100);
-    setTimeout(() => this.openWin(summary), delay);
+    this.later(() => this.render(), delay - 100);
+    this.later(async () => {
+      if (overlayOpen()) await closeOverlay();
+      this.openWin(summary);
+    }, delay);
   }
 
   openWin(summary) {
@@ -781,6 +988,14 @@ class App {
       mid.push(h('div.well.streak-well', {},
         h('div.row', {}, h('span', {}, new Intl.DateTimeFormat(lang, { month: 'long' }).format(day)), h('span', {}, t('dcDaysOfRequired', { cups, required: req }))),
         h('div.track', {}, h('i', { style: { width: `${req ? (cups / req) * 100 : 0}%` } }))));
+    }
+    const award = summary.dailyAward;
+    if (daily && award && award.monthCompleted && award.monthKey) {
+      // A whole month of cups: the month's trophy.
+      const md = DailyRules.parseDateKey(`${award.monthKey}-01`);
+      const monthName = md ? new Intl.DateTimeFormat(lang, { month: 'long' }).format(md) : award.monthKey;
+      mid.push(h('div.well.trophy', {}, h('img', { src: IMG('cup.webp'), alt: '', width: 40, height: 40 }), h('b', {}, t('dcMonthTrophy', { month: monthName }))));
+      this.daily.markMonthCelebrated(award.monthKey);
     }
     const foot = h('div.insrow', {}, h('span', {}, t('webWinInstall')),
       h('div.qr', {}, qrImage(t('webInstallScan'))),
@@ -815,7 +1030,7 @@ class App {
         rows.push(this.lrow({
           label: h('span', { style: { display: 'grid', gap: '3px', textAlign: 'left' } }, t('dlgContinueGame'), h('small', {}, `${t(LEVEL_KEYS[saved.difficulty])} · ${clock(saved.elapsed)}`)),
           right: h('span', { html: glyph('play', { size: 22 }) }),
-          onClick: () => this.close(() => { s.resume('normal'); this.afterLoad(true); }),
+          onClick: () => this.continueClassic(),
         }));
       }
       const order = [...DIFFICULTIES].reverse();
@@ -848,7 +1063,8 @@ class App {
     const t = this.t;
     const s = this.session;
     const g = s.game;
-    const tips = Array.from({ length: 33 }, (_, i) => `dlgPauseTips${i + 1}`).filter((k) => k !== 'dlgPauseTips19');
+    // Tips 12 and 19 talk about watching ads; there are none on the web.
+    const tips = Array.from({ length: 33 }, (_, i) => `dlgPauseTips${i + 1}`).filter((k) => k !== 'dlgPauseTips19' && k !== 'dlgPauseTips12');
     const tip = t(tips[Math.floor(Math.random() * tips.length)]);
     this.pauseFor((resume) => {
       dialog({
@@ -885,10 +1101,10 @@ class App {
           this.savePrefs();
           this.render();
         });
-      const themes = [['auto', 'webThemeAuto'], ['light', 'themesLightMode'], ['dark', 'themesDarkMode'], ['soft', 'themesSoftMode']];
+      const themes = [['auto', 'webThemeAuto'], ['light', 'webThemeLight'], ['dark', 'webThemeDark'], ['soft', 'webThemeSoft']];
       const seg = h('div.seg3', { role: 'group', 'aria-label': t('webThemeTitle'), style: { gridTemplateColumns: 'repeat(4, 1fr)' } },
         ...themes.map(([k, label]) => {
-          const b = h('button', { type: 'button', 'aria-pressed': String((this.prefs.theme || 'auto') === k) }, t(label).replace(/ Mode$/, ''));
+          const b = h('button', { type: 'button', 'aria-pressed': String((this.prefs.theme || 'auto') === k) }, t(label));
           b.addEventListener('click', () => {
             this.prefs.theme = k === 'auto' ? null : k;
             this.savePrefs();
@@ -939,23 +1155,31 @@ class App {
     this.storage.set(PREFS_KEY, this.prefs);
   }
 
-  openCalendar(month = null) {
+  openCalendar() {
     const t = this.t;
     const lang = this.i18n.lang;
     const dc = this.daily;
     const today = dc.today;
-    const shown = month || new Date(today.getFullYear(), today.getMonth(), 1);
-    let selected = this.calendarSel && this.calendarSel.getMonth() === shown.getMonth() ? this.calendarSel : today;
+    let shown = new Date(today.getFullYear(), today.getMonth(), 1);
+    let selected = today;
     this.pauseFor((resume) => {
+      const head = h('b');
       const grid = h('div.cal-grid');
       const action = h('div');
       const meta = h('div.cal-meta');
       const fmtMonth = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' });
       const fmtDay = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' });
       const wd = new Intl.DateTimeFormat(lang, { weekday: 'narrow' });
+      const launch = dc.launchDate;
+      const prev = button('gbtn', '', () => { shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); draw(); }, { html: glyph('left'), 'aria-label': t('webPrevMonth') });
+      const next = button('gbtn', '', () => { shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); draw(); }, { html: glyph('right'), 'aria-label': t('webNextMonth') });
+      const stateWord = { [DayState.earned]: t('eEarned'), [DayState.locked]: t('dcLocked'), [DayState.today]: t('eToday') };
       const draw = () => {
+        head.textContent = fmtMonth.format(shown);
+        prev.disabled = shown.getFullYear() < launch.getFullYear() || (shown.getFullYear() === launch.getFullYear() && shown.getMonth() <= launch.getMonth());
+        next.disabled = shown.getFullYear() > today.getFullYear() || (shown.getFullYear() === today.getFullYear() && shown.getMonth() >= today.getMonth());
         grid.replaceChildren();
-        for (let i = 0; i < 7; i++) grid.append(h('span.wd', {}, wd.format(new Date(2024, 0, 1 + i)))); // 2024-01-01 is a Monday
+        for (let i = 0; i < 7; i++) grid.append(h('span.wd', { 'aria-hidden': 'true' }, wd.format(new Date(2024, 0, 1 + i)))); // 2024-01-01 is a Monday
         const first = new Date(shown.getFullYear(), shown.getMonth(), 1);
         const lead = (first.getDay() + 6) % 7;
         for (let i = 0; i < lead; i++) grid.append(h('span'));
@@ -968,12 +1192,14 @@ class App {
             [DayState.earned]: 'earned', [DayState.locked]: 'locked', [DayState.unlocked]: '',
           }[state];
           const isSel = DailyRules.compareDays(day, selected) === 0;
-          const b = h(`button.cal-day${cls ? `.${cls}` : ''}${isSel ? '.sel' : ''}`, { type: 'button', 'aria-label': fmtDay.format(day), 'aria-pressed': String(isSel) },
-            h('span', {}, String(d)), state === DayState.earned ? h('img', { src: IMG('dailyCup.webp'), alt: '' }) : null);
+          const label = stateWord[state] ? `${fmtDay.format(day)}, ${stateWord[state]}` : fmtDay.format(day);
+          const b = h(`button.cal-day${cls ? `.${cls}` : ''}${isSel ? '.sel' : ''}`, { type: 'button', 'aria-label': label, 'aria-pressed': String(isSel) },
+            h('span', {}, String(d)),
+            state === DayState.earned ? h('img', { src: IMG('dailyCup.webp'), alt: '' }) : null,
+            state === DayState.locked ? h('i.lk', { html: LOCK, 'aria-hidden': 'true' }) : null);
           if (state === DayState.beforeLaunch || state === DayState.future) b.disabled = true;
           b.addEventListener('click', () => {
             selected = day;
-            this.calendarSel = day;
             draw();
           });
           grid.append(b);
@@ -998,15 +1224,10 @@ class App {
           action.append(h('div.btns.one', {}, button('bpri', label, () => this.startDaily(key))));
         }
       };
-      const prev = button('gbtn', '', () => this.close(() => this.openCalendar(new Date(shown.getFullYear(), shown.getMonth() - 1, 1))), { html: glyph('left'), 'aria-label': '‹' });
-      const next = button('gbtn', '', () => this.close(() => this.openCalendar(new Date(shown.getFullYear(), shown.getMonth() + 1, 1))), { html: glyph('right'), 'aria-label': '›' });
-      const launch = dc.launchDate;
-      prev.disabled = shown.getFullYear() < launch.getFullYear() || (shown.getFullYear() === launch.getFullYear() && shown.getMonth() <= launch.getMonth());
-      next.disabled = shown.getFullYear() > today.getFullYear() || (shown.getFullYear() === today.getFullYear() && shown.getMonth() >= today.getMonth());
       draw();
       sheet({
         eye: t('dcTitle'),
-        children: [h('div.cal-head', {}, prev, h('b', {}, fmtMonth.format(shown)), next), grid, meta, action, button('btxt', t('dlgCancel'), () => this.close(resume))],
+        children: [h('div.cal-head', {}, prev, head, next), grid, meta, action, button('btxt', t('dlgCancel'), () => this.close(resume))],
         dismiss: () => this.close(resume),
       });
     });
@@ -1014,17 +1235,19 @@ class App {
 
   checkStreak() {
     const t = this.t;
+    // Read the gap first: the check clears the last-completed date on a break (as the app does).
+    const missed = this.streak.missedDays;
     let r = this.streak.checkAndUseStreakShield();
-    let missed = this.streak.missedDays;
     if (r === StreakShieldResult.repairable) {
       // The repair needs a rewarded ad; without ads the streak simply breaks.
-      missed = this.streak.missedDays;
       this.streak.declineStreakRepair();
       r = StreakShieldResult.streakBroken;
     }
     if (r === StreakShieldResult.shieldUsed) {
+      const cur = this.streak.currentStreak;
       this.pauseFor((resume) => dialog({
-        art: 'shield.webp', artW: 72, title: t('ssShieldUsedTitle'), body: t('ssShieldUsedMessage', { currentStreak: this.streak.currentStreak }),
+        art: 'shield.webp', artW: 72, title: t('ssShieldUsedTitle'),
+        body: t('ssShieldUsedMessage', { currentStreak: cur, daysToRecharge: Math.max(0, CompletionStreak.streakShieldDaysRequired - cur) }),
         prim: { label: t('ssOk'), onClick: () => this.close(resume) }, dismiss: () => this.close(resume),
       }));
     } else if (r === StreakShieldResult.streakBroken && missed > 0) {
@@ -1040,8 +1263,7 @@ class App {
   startClock() {
     this.clockTimer = setInterval(() => {
       const s = this.session;
-      if (document.hidden || this.userPaused || overlayOpen()) return;
-      if (!s.running) return;
+      if (document.hidden || overlayOpen() || !s.running) return;
       s.tick();
       this.status.time.textContent = clock(s.elapsed);
     }, 1000);
@@ -1049,23 +1271,31 @@ class App {
 
   watchLifecycle() {
     const s = this.session;
-    const save = () => s.persist();
+    // Never save over a newer game from another tab.
+    const save = () => {
+      if (!this.stale) s.persist();
+    };
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         s.pauseClock();
         save();
       } else {
         if (this.stale) this.resync();
-        if (!this.userPaused && !overlayOpen()) s.resumeClock();
+        if (!overlayOpen()) s.resumeClock();
+        // A tab left open overnight: run the day's streak check.
+        if (this.streakCheckedOn !== this.daily.todayKey) {
+          this.streakCheckedOn = this.daily.todayKey;
+          this.checkStreak();
+        }
       }
     });
     addEventListener('pagehide', save);
     addEventListener('pageshow', (e) => {
-      if (e.persisted) this.resync();
+      if (e.persisted && this.stale) this.resync();
     });
     // Another tab saved over this game's slot: reload it when this tab returns.
     addEventListener('storage', (e) => {
-      if (e.key && e.key.startsWith('asapps.sudoku.save.')) this.stale = true;
+      if (e.key === `asapps.sudoku.save.${s.mode}`) this.stale = true;
     });
   }
 
@@ -1075,6 +1305,11 @@ class App {
     if (this.session.resume(mode)) {
       this.afterLoad();
       this.message(this.t('webOtherTab'));
+    } else if (mode === 'daily' ? this.session.resume('normal') : false) {
+      this.afterLoad();
+    } else {
+      // The other tab finished this game: start the next one rather than replay a stale board.
+      this.newGame(this.session.difficulty || 'Easy', { silent: true });
     }
   }
 }
@@ -1113,5 +1348,5 @@ async function boot() {
 boot().catch((e) => {
   console.error(e);
   const stage = document.getElementById('stage');
-  if (stage) stage.dataset.error = '1';
+  if (stage) stage.dataset.error = 'The game could not load. Please reload the page.';
 });

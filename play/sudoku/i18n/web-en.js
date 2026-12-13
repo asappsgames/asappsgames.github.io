@@ -43,4 +43,12 @@ export default {
   webPromoLabel: 'From the makers of this Sudoku',
   webTapToUndo: 'Tap to undo',
   webOtherTab: 'Updated from your other tab',
+  webNumbers: 'Numbers',
+  webKeyLabel: '{digit}, {count} left',
+  webThemeLight: 'Light',
+  webThemeDark: 'Dark',
+  webThemeSoft: 'Soft',
+  webPrevMonth: 'Previous month',
+  webNextMonth: 'Next month',
+  webLoadError: 'The game could not load. Please reload the page.',
 };

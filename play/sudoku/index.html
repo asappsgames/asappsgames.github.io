@@ -30,6 +30,15 @@
     <meta name="twitter:description" content="Free Sudoku in your browser: 8 levels, a Daily Challenge, step-by-step Smart Hints and notes. No pop-up ads.">
     <meta name="twitter:image" content="https://asappsgames.com/Images/common/og-sudoku.jpg">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230C0B11'/><text x='50%25' y='55%25' text-anchor='middle' dominant-baseline='central' font-size='18' font-weight='bold' fill='%23FF5A45'>A</text></svg>">
+    <script>
+        // The saved theme (or the device's) before the first paint: no light flash for dark / soft.
+        (function () {
+            var t = null;
+            try { t = (JSON.parse(localStorage.getItem('asapps.sudoku.prefs') || '{}') || {}).theme; } catch (e) {}
+            if (t !== 'light' && t !== 'dark' && t !== 'soft') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = t;
+        })();
+    </script>
     <link rel="stylesheet" href="/game.css">
     <link rel="stylesheet" href="css/sudoku.css">
     <link rel="modulepreload" href="js/main.js">
@@ -167,6 +176,7 @@
     </script>
 </head>
 <body class="sdk" data-accent="sudoku">
+    <script>document.body.dataset.theme = document.documentElement.dataset.theme;</script>
     <header class="site-head">
         <nav>
             <a href="/" class="logo">ASApps Games</a>
@@ -181,10 +191,10 @@
     </header>
 
     <div class="sbar">
-        <a href="/" class="brand" aria-label="ASApps Games home"><span class="mark" aria-hidden="true">A</span>ASApps</a>
+        <a href="/" class="brand" aria-label="ASApps Games home" data-t-aria="webHome"><span class="mark" aria-hidden="true">A</span><span class="bname">ASApps</span></a>
         <a href="/get/sudoku/" class="getp" data-t="webGetTheApp">Get the app</a>
-        <button type="button" class="gbtn" id="btn-pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
-        <button type="button" class="gbtn" id="btn-settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.38 5.62L9.48 3.63L10.81 3.40L12 3.3L13.19 3.40L14.52 3.63L15.62 5.62L17.83 6.24L18.97 7.18L19.70 8.13L20.37 9.29L20.62 11.53L18.38 12L20.62 12.47L20.37 14.71L19.70 15.87L18.97 16.82L17.83 17.76L15.62 18.38L14.52 20.37L13.19 20.60L12 20.7L10.81 20.60L9.48 20.37L8.38 18.38L6.17 17.76L5.03 16.82L4.30 15.87L3.63 14.71L3.38 12.47L5.62 12L3.38 11.53L3.63 9.29L4.30 8.13L5.03 7.18L6.17 6.24Z"/><circle cx="12" cy="12" r="2.7"/></svg></button>
+        <button type="button" class="gbtn" id="btn-pause" aria-label="Pause" data-t-aria="webPause"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+        <button type="button" class="gbtn" id="btn-settings" aria-label="Settings" data-t-aria="webSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.38 5.62L9.48 3.63L10.81 3.40L12 3.3L13.19 3.40L14.52 3.63L15.62 5.62L17.83 6.24L18.97 7.18L19.70 8.13L20.37 9.29L20.62 11.53L18.38 12L20.62 12.47L20.37 14.71L19.70 15.87L18.97 16.82L17.83 17.76L15.62 18.38L14.52 20.37L13.19 20.60L12 20.7L10.81 20.60L9.48 20.37L8.38 18.38L6.17 17.76L5.03 16.82L4.30 15.87L3.63 14.71L3.38 12.47L5.62 12L3.38 11.53L3.63 9.29L4.30 8.13L5.03 7.18L6.17 6.24Z"/><circle cx="12" cy="12" r="2.7"/></svg></button>
     </div>
 
     <main>
@@ -242,7 +252,7 @@
                     <li><strong>Notes:</strong> turn on Notes to pencil in candidates. Fast Notes fills every empty cell with its possible numbers.</li>
                     <li><strong>Erase:</strong> tap to clear a cell; hold to clear every note on the board.</li>
                     <li><strong>Colours:</strong> hold Notes to switch to colours and mark cells while you think.</li>
-                    <li><strong>Keyboard:</strong> numbers 1–9, arrow keys to move, Backspace to erase, N for Notes, H for a hint, Ctrl+Z to undo, Esc to pause.</li>
+                    <li><strong>Keyboard:</strong> numbers 1–9, arrow keys to move, Backspace to erase, N for Notes, C for colours, H for a hint, Esc to pause. Shift + a number locks it; Shift + Backspace clears every note.</li>
                 </ul>
                 <p>New to Sudoku? Read <a href="/how-to-play-sudoku/">how to play Sudoku</a> and the <a href="/sudoku-tips-and-strategy/">Sudoku tips and strategy guide</a>, or print a few with our <a href="/free-printable-sudoku/">free printable Sudoku</a>.</p>
 

@@ -7,7 +7,7 @@
  */
 import { h } from './dom.js';
 import { rowOf, colOf, blockOf } from '../engine/board.js';
-import { inkOnColour, THEMES } from './theme.js';
+import { inkOnColour, wrongOutline, noteInk, THEMES } from './theme.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
@@ -47,13 +47,19 @@ export class BoardView {
     this.grid = h('div.board', { role: 'grid', tabindex: '0', 'aria-label': 'Sudoku' });
     this.cells = [];
     this.cache = [];
+    // 9 rows of 9 cells for screen readers; the rows take no space (display: contents).
+    let row = null;
     for (let i = 0; i < 81; i++) {
+      if (i % 9 === 0) {
+        row = h('div.brow', { role: 'row' });
+        this.grid.append(row);
+      }
       const d = h('span.d');
       const n = h('div.n');
-      const c = h('div.cell', { role: 'gridcell', dataset: { i: String(i) } }, d, n);
+      const c = h('div.cell', { role: 'gridcell', id: `sdk-c${i}`, 'aria-selected': 'false', dataset: { i: String(i) } }, d, n);
       this.cells.push({ el: c, d, n, notes: new Map() });
       this.cache.push({});
-      this.grid.append(c);
+      row.append(c);
     }
     this.lines = svg('svg', { class: 'grid-lines', 'aria-hidden': 'true' });
     this.lens = h('div.lens.off');
@@ -61,13 +67,30 @@ export class BoardView {
     this.overlay = svg('svg', { class: 'hint-ov', 'aria-hidden': 'true' });
     this.grid.append(this.lens, this.lines);
     this.el.append(this.grid, this.outline, this.overlay);
+    // Select on press (instant), except when a press would ENTER a locked number:
+    // then wait for the release, so a scroll swipe that starts on the board enters nothing.
+    let pending = null;
     this.grid.addEventListener('pointerdown', (e) => {
       const c = e.target.closest('.cell');
       if (!c || e.button !== 0) return;
+      const i = Number(c.dataset.i);
+      if (this.deferTap && this.deferTap()) {
+        pending = { i, x: e.clientX, y: e.clientY, id: e.pointerId };
+        return;
+      }
       e.preventDefault();
       this.grid.focus({ preventScroll: true });
-      this.onCell(Number(c.dataset.i));
+      this.onCell(i);
     });
+    this.grid.addEventListener('pointerup', (e) => {
+      if (!pending || e.pointerId !== pending.id) return;
+      const p = pending;
+      pending = null;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
+      this.grid.focus({ preventScroll: true });
+      this.onCell(p.i);
+    });
+    this.grid.addEventListener('pointercancel', () => { pending = null; });
     this.side = 0;
     this.trace = null;
   }
@@ -140,6 +163,7 @@ export class BoardView {
       const sel = vm.selected === i && !step;
       if (prev.sel !== sel) {
         v.el.classList.toggle('sel', sel);
+        v.el.setAttribute('aria-selected', String(vm.selected === i));
         prev.sel = sel;
       }
       const ring = !!(step && step.targetCells.has(i));
@@ -163,18 +187,29 @@ export class BoardView {
         prev.value = value;
         prev.kind = kind;
       }
-      // ink on a coloured cell (switch to near-black / white when contrast needs it)
+      // Inks on a coloured cell (CellColourInks): every ink switches to near-black or
+      // white when it can't keep its contrast — except a wrong digit, which stays red
+      // and gets an outline instead.
       const inkKey = cell.colour && !step ? `${cell.colour}|${kind}|${vm.theme}` : '';
       if (prev.inkKey !== inkKey) {
+        const vars = ['--note', '--note-hi', '--muted', '--lens-note'];
         if (inkKey) {
-          const base = kind === 'user' ? theme.user : kind === 'wrong' ? theme.danger : theme.ink;
-          v.d.style.color = inkOnColour(theme, cell.colour, base, 3);
-          v.n.style.setProperty('--note', inkOnColour(theme, cell.colour, theme.muted, 4.5));
+          if (kind === 'wrong') {
+            v.d.style.color = '';
+            const o = wrongOutline(theme, cell.colour);
+            v.d.style.textShadow = o ? `0 0 1px ${o}, 0 0 1px ${o}, 0 0 2px ${o}, 0 0 2px ${o}` : '';
+          } else {
+            v.d.style.color = inkOnColour(theme, cell.colour, kind === 'user' ? theme.user : theme.ink, 3);
+            v.d.style.textShadow = '';
+          }
+          v.n.style.setProperty('--note', inkOnColour(theme, cell.colour, noteInk(theme), 4.5));
           v.n.style.setProperty('--note-hi', inkOnColour(theme, cell.colour, theme.noteHi, 4.5));
+          v.n.style.setProperty('--muted', inkOnColour(theme, cell.colour, theme.muted, 4.5));
+          v.n.style.setProperty('--lens-note', inkOnColour(theme, cell.colour, theme.dark ? '#FFFFFF' : theme.ink, 4.5));
         } else {
           v.d.style.color = '';
-          v.n.style.removeProperty('--note');
-          v.n.style.removeProperty('--note-hi');
+          v.d.style.textShadow = '';
+          for (const k of vars) v.n.style.removeProperty(k);
         }
         prev.inkKey = inkKey;
       }
@@ -201,8 +236,16 @@ export class BoardView {
       }
     }
 
-    // lens
+    // lens: over a coloured cell it drops its tint (the colour stays true) and its rim
+    // switches to an ink that keeps 3:1 on the colour
     const showLens = vm.selected != null && !step;
+    const selColour = showLens ? vm.cells[vm.selected].colour : 0;
+    if (this.lensColour !== selColour || this.lensTheme !== vm.theme) {
+      this.lensColour = selColour;
+      this.lensTheme = vm.theme;
+      this.lens.classList.toggle('on-colour', !!selColour);
+      this.lens.style.borderColor = selColour ? inkOnColour(theme, selColour, theme.dark ? '#A3D5FF' : theme.deep, 3) : '';
+    }
     if (showLens) {
       const fresh = this.lens.classList.contains('off');
       this.lens.classList.remove('off');
@@ -213,7 +256,7 @@ export class BoardView {
         this.lens.classList.add('in');
       }
       this.lastSel = vm.selected;
-      this.grid.setAttribute('aria-activedescendant', '');
+      this.grid.setAttribute('aria-activedescendant', `sdk-c${vm.selected}`);
     } else {
       this.lens.classList.add('off');
     }

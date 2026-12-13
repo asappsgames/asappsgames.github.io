@@ -88,6 +88,7 @@ export function pressable(el, { onTap, hold } = {}) {
   let armTimer = null;
   let raf = 0;
   let state = 'idle'; // idle | down | filling | held
+  let lastPointerUp = -1e9;
   const stopFill = () => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
@@ -145,6 +146,7 @@ export function pressable(el, { onTap, hold } = {}) {
     }, hold.delay ?? 500);
   });
   el.addEventListener('pointerup', (e) => {
+    lastPointerUp = performance.now();
     const r = el.getBoundingClientRect();
     release(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
   });
@@ -154,10 +156,13 @@ export function pressable(el, { onTap, hold } = {}) {
     else if (state === 'held') state = 'idle';
   });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
-  el.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
-      e.preventDefault();
-      onTap?.();
-    }
+  // A click that no pointer press produced — Enter / Space on a focused button, or a
+  // screen reader / switch control activating it — is a tap too. (The click that
+  // follows a pointer press is ignored: the press already acted.)
+  el.addEventListener('click', (e) => {
+    if (performance.now() - lastPointerUp < 700) return;
+    if (el.disabled) return;
+    e.preventDefault();
+    onTap?.();
   });
 }

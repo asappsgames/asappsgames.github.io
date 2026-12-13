@@ -102,12 +102,32 @@ function solveWash(t, baseHex, want, floor) {
   return rgba(baseHex, a < floor ? floor : a);
 }
 
-/** Ink for text on a coloured cell: the ink when it keeps `need`, else near-black or white. */
-export function inkOnColour(t, colour, inkHex, need) {
-  const ground = sheetGrounds(t)[0];
-  const fill = over(hexRgb(CELL_COLOURS[colour - 1]), COLOUR_WASH, ground);
-  if (contrast(hexRgb(inkHex), fill) >= need) return inkHex;
+const colourFill = (t, colour) => over(hexRgb(CELL_COLOURS[colour - 1]), COLOUR_WASH, sheetGrounds(t)[0]);
+const toRgb = (c) => (Array.isArray(c) ? c : hexRgb(c));
+const hexOf = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+
+/** Ink for text on a coloured cell: the ink when it keeps `need`, else near-black or white (CellColourInks.inkOn). */
+export function inkOnColour(t, colour, ink, need) {
+  const fill = colourFill(t, colour);
+  if (contrast(toRgb(ink), fill) >= need) return Array.isArray(ink) ? hexOf(ink) : ink;
   return contrast(hexRgb(NEAR_BLACK), fill) >= contrast(WHITE, fill) ? NEAR_BLACK : '#FFFFFF';
+}
+
+/** A wrong digit stays red on a coloured cell; when red falls under 3:1 it gets an outline (CellColourInks.wrongOutline). */
+export function wrongOutline(t, colour) {
+  const fill = colourFill(t, colour);
+  if (contrast(hexRgb(t.danger), fill) >= 3) return null;
+  return contrast(hexRgb(NEAR_BLACK), fill) >= contrast(WHITE, fill) ? NEAR_BLACK : '#FFFFFF';
+}
+
+/** The theme's note ink (half-way between ink and muted, as the app's BoardPalette.note). */
+export const noteInk = (t) => mix(hexRgb(t.ink), hexRgb(t.muted), 0.5);
+
+/** Moves a text colour toward the ink (white on dark) until it reaches `need` on `ground` (hint_sheet.dart). */
+function liftTo(colorHex, groundRgb, need, towardRgb) {
+  let c = hexRgb(colorHex);
+  for (let k = 0; k < 20 && contrast(c, groundRgb) < need; k++) c = mix(c, towardRgb, 0.08);
+  return hexOf(c);
 }
 
 /** The CSS custom properties of a theme. */
@@ -160,6 +180,18 @@ export function themeVars(name) {
     '--hint-outline': d ? rgba(HINT_BLUE_DARK, 0.95) : rgba(HINT_BLUE_LIGHT, 0.9),
     '--hint-strike': d ? '#FFB067' : '#B8520E',
     '--mark': d ? '#9AC9FF' : '#1F63C8',
+    // Digits inside the selection lens: 30 % toward the ink (45 % toward white on dark), as the app does.
+    '--user-lens': hexOf(d ? mix(hexRgb(t.user), WHITE, 0.45) : mix(hexRgb(t.user), ink, 0.3)),
+    '--danger-lens': hexOf(d ? mix(hexRgb(t.danger), WHITE, 0.45) : mix(hexRgb(t.danger), ink, 0.3)),
+    // Hint-sheet words: the app's hues, lifted to 4.5:1 on the sheet.
+    '--hint-cause-ink': liftTo(d ? '#8CC2FF' : '#1F63C8', d ? [71, 86, 96] : WHITE, 4.5, d ? WHITE : [0, 0, 0]),
+    '--hint-target-ink': liftTo(d ? '#5EDB82' : '#197A36', d ? [71, 86, 96] : WHITE, 4.5, d ? WHITE : [0, 0, 0]),
+    '--hint-affected-ink': liftTo(d ? '#FFB067' : '#B8520E', d ? [71, 86, 96] : WHITE, 4.5, d ? WHITE : [0, 0, 0]),
+    '--dlg-solid': d ? 'rgb(71,86,96)' : '#FFFFFF',
+    '--seg-on': d ? 'rgba(255,255,255,.16)' : '#FFFFFF',
+    '--chip-ink': d ? t.soft : t.status,
+    '--focus': d ? '#B7DEFF' : t.accInk,
+    '--track-off': d ? 'rgba(255,255,255,.18)' : rgba(t.ink, 0.16),
     '--mark-ink': d ? '#10202E' : '#FFFFFF',
     '--page-bg': `radial-gradient(120% 60% at 20% 0%,${rgba(t.acc, d ? 0.14 : 0.15)},transparent 70%),radial-gradient(120% 70% at 100% 100%,${rgba(t.sel, d ? 0.16 : 0.38)},transparent 70%),linear-gradient(${t.top},${t.bot})`,
     '--meta': t.meta,
