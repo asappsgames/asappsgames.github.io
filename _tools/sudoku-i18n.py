@@ -18,12 +18,33 @@ APP = Path('/Volumes/SSD/_Flutter_VSCode_Games/sudoku')
 OUT = Path(__file__).resolve().parent.parent / 'play/sudoku/i18n'
 
 # Which app keys the web game uses.
-PREFIXES = ('hintTpl', 'hintWord', 'hintUnit', 'hintTitle')
-KEYS = ['hintNext', 'hintApply', 'hintNoSmartHints']
+PREFIXES = (
+    'hintTpl', 'hintWord', 'hintUnit', 'hintTitle',  # smart-hint sheet
+    'dlg',      # dialogs, pause menu, settings
+    'dc',       # Daily Challenge
+    'perk',     # streak perks
+    'ss',       # streak shield / repair / lost
+    'gDifficulty',
+    'effect',   # score messages
+    'themes',   # theme names
+)
+KEYS = [
+    'hintNext', 'hintApply', 'hintNoSmartHints',
+    'hiLevel', 'hiScore', 'hiTime', 'htpTitle', 'winPerfect', 'wrrNoThanks', 'coachOk',
+    'eDaysLeft', 'eEarned', 'eToday', 'ngModeClassic',
+    'gAllColorsCleared', 'gAllNotesCleared', 'gClearAllColors', 'gClearAllNotes', 'gColor',
+    'gComeback', 'gComebackModeActive', 'gErase', 'gFastNotes', 'gFastNotesAreOn', 'gHint',
+    'gLightningSpeed', 'gNotes', 'gPersistence', 'gQuickMove', 'gSelectEmptyCell', 'gSmartHint',
+    'gSmartHintBonus', 'gStreakMessage', 'gTapToUndo', 'gUndo',
+]
+# Premium / killer / event-only keys the web never shows.
+EXCLUDE_PREFIXES = ('themesUpgrade', 'themesPremium', 'dlgPremium')
 
 
 def wanted(key):
-    return not key.startswith('@') and (key.startswith(PREFIXES) or key in KEYS)
+    if key.startswith('@') or key.startswith(EXCLUDE_PREFIXES):
+        return False
+    return key.startswith(PREFIXES) or key in KEYS
 
 
 def main(locales):
