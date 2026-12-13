@@ -31,7 +31,7 @@ PREFIXES = (
 KEYS = [
     'hintNext', 'hintApply', 'hintNoSmartHints',
     'hiLevel', 'hiScore', 'hiTime', 'htpTitle', 'winPerfect', 'wrrNoThanks', 'coachOk',
-    'eDaysLeft', 'eEarned', 'eToday', 'ngModeClassic',
+    'eDaysLeft', 'eEarned', 'eToday', 'ngModeClassic', 'dcCoachTitle', 'hiDailyTag',
     'gAllColorsCleared', 'gAllNotesCleared', 'gClearAllColors', 'gClearAllNotes', 'gColor',
     'gComeback', 'gComebackModeActive', 'gErase', 'gFastNotes', 'gFastNotesAreOn', 'gHint',
     'gLightningSpeed', 'gNotes', 'gPersistence', 'gQuickMove', 'gSelectEmptyCell', 'gSmartHint',

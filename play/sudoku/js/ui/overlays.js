@@ -58,8 +58,10 @@ function open(card, { bottom = false, dismiss = null, label = '' } = {}) {
   document.addEventListener('keydown', onKey, true);
   document.querySelector('.sdk').append(layer);
   current = { layer, onKey, restore };
-  const focusable = card.querySelector('.bpri, button, [href], input');
-  setTimeout(() => focusable?.focus({ preventScroll: true }), 60);
+  // Focus the card itself: screen readers announce the dialog and Tab reaches its
+  // buttons, without a focus ring appearing on a button the player didn't pick.
+  card.tabIndex = -1;
+  setTimeout(() => card.focus({ preventScroll: true }), 60);
   return current;
 }
 

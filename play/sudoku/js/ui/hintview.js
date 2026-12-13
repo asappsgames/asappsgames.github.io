@@ -26,6 +26,7 @@ export class HintSheet {
     const last = stepIndex >= hint.steps.length - 1;
     const spans = resolveMessage(strings, step, { lang, rtl });
     const text = h('div.h-text', { 'aria-live': 'polite' },
+      h('b.h-inline', {}, `${hintTitle(strings, hint.technique)} · `),
       ...spans.map((s) => (s.role === 'plain' || s.role === 'digit' ? s.text : h(`span.${s.role}`, {}, s.text))));
     const dots = h('div.h-steps', { 'aria-hidden': 'true' }, ...hint.steps.map((_, i) => h(`i${i === stepIndex ? '.on' : ''}`)));
     const prev = button('bsec', '', this.actions.onPrev, { 'aria-label': t('webHintBack'), html: glyph(rtl ? 'right' : 'left', { stroke: 2.4 }) });
@@ -41,7 +42,9 @@ export class HintSheet {
     else host.append(sheet);
     if (!fresh) sheet.style.animation = 'none';
     this.el = sheet;
-    setTimeout(() => next.focus({ preventScroll: true }), fresh ? 80 : 0);
+    // The sheet takes focus (Enter / arrow keys drive it), without a ring on Next.
+    sheet.tabIndex = -1;
+    if (fresh) setTimeout(() => sheet.focus({ preventScroll: true }), 80);
   }
 
   hide() {

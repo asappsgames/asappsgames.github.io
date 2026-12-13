@@ -40,8 +40,9 @@ export function computeLayout(W, H) {
     const kh = Math.round(Math.max(46, Math.min(64, (side - 60 - 2 * 8) / 3 * 0.62)));
     const kw = Math.round(kh * 0.78);
     const kgap = 8;
-    const colw = Math.max(3 * kw + 2 * kgap, 4 * 62);
-    return { mode: 'land', side, cell: side / 9, span: side, disc: 44, kw, kh, kgap, colw, rail: false };
+    const disc = 40;
+    const colw = Math.max(3 * kw + 2 * kgap, 4 * (disc + 20));
+    return { mode: 'land', side, cell: side / 9, span: side, disc, kw, kh, kgap, colw, rail: false };
   }
 
   // Phone portrait (also tablets in portrait).

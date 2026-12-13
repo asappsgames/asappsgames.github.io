@@ -296,7 +296,8 @@
 }
 .layer.bottom { place-items: end center; padding: 8px 8px max(12px, env(safe-area-inset-bottom)); }
 .sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 18%, transparent); margin: 0 auto 12px; }
-.sheet .eye { text-align: center; font-size: 13px; font-weight: 800; letter-spacing: .16em; color: var(--muted); margin-bottom: 12px; }
+.sheet .eye { text-align: center; font-size: 13px; font-weight: 800; letter-spacing: .16em; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; }
+.dlg:focus, .sheet:focus { outline: none; }
 .lrow {
   width: 100%; height: 52px; border-radius: 17px; background: var(--well); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; margin-bottom: 6px;
   font-size: 18px; font-weight: 600; color: var(--ink); border: 0; cursor: pointer; font-family: inherit; transition: transform .12s var(--ease-out), background .15s;
@@ -316,7 +317,7 @@
 .set-row span { flex: 1; display: grid; gap: 3px; }
 .set-row b { font-size: 16px; font-weight: 600; }
 .set-row small { font-size: 13px; color: var(--muted); line-height: 1.35; }
-.switch { position: relative; width: 51px; height: 31px; flex: none; }
+.set-row .switch { position: relative; width: 51px; height: 31px; flex: none; display: block; }
 .switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .switch i { position: absolute; inset: 0; border-radius: 16px; background: var(--well2); transition: background .2s; pointer-events: none; }
 .switch i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2); transition: transform .22s var(--ease-out); }
@@ -332,7 +333,7 @@
 
 /* ── hint sheet (replaces tools + pad while a hint is open) ──────── */
 .hsheet {
-  position: absolute; z-index: 25; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 14px 16px 12px; background: var(--dlg); border: 1px solid var(--rimc);
+  position: absolute; z-index: 25; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 12px 16px 12px; background: var(--dlg); border: 1px solid var(--rimc);
   border-radius: 28px; box-shadow: 0 20px 44px -22px rgba(0,0,0,.45); animation: rise .28s var(--ease-out); font-family: var(--sys); color: var(--ink);
 }
 .hsheet .h-top { display: flex; align-items: center; gap: 10px; }
@@ -341,7 +342,11 @@
 .hsheet .h-steps { display: flex; gap: 5px; }
 .hsheet .h-steps i { width: 7px; height: 7px; border-radius: 50%; background: var(--well2); transition: background .2s, transform .2s; }
 .hsheet .h-steps i.on { background: var(--acc); transform: scale(1.15); }
-.hsheet .h-text { font-size: 16px; line-height: 1.45; color: var(--soft); text-align: left; overflow: auto; min-height: 0; }
+.hsheet .h-text {
+  font-size: 16px; line-height: 1.45; color: var(--soft); text-align: left; overflow-y: auto; min-height: 0; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent); padding-bottom: 10px;
+}
+@media (max-height: 700px) { .hsheet .h-text { font-size: 15px; line-height: 1.4; } .hsheet .h-nav .bpri, .hsheet .h-nav .bsec { height: 46px; } }
 .hsheet .h-text .cause { color: var(--hint-cause-ink, #1F63C8); font-weight: 700; }
 .hsheet .h-text .target { color: var(--hint-target-ink, #1E8E3E); font-weight: 700; }
 .hsheet .h-text .affected { color: var(--hint-affected-ink, #B8520E); font-weight: 700; }
@@ -417,6 +422,16 @@
 /* focus rings for keyboard players */
 .game :focus-visible, .layer :focus-visible, .sbar :focus-visible { outline: 3px solid color-mix(in srgb, var(--acc) 70%, transparent); outline-offset: 2px; }
 .board:focus-visible { outline: none; }
+.layer .dlg:focus-visible, .layer .sheet:focus-visible, .game .hsheet:focus-visible { outline: none; }
+.game[data-layout="land"] .tool { width: calc(var(--disc) + 20px); }
+.game[data-layout="land"] .tool .cap { font-size: 11.5px; }
+.hsheet .h-inline { display: none; color: var(--ink); font-weight: 700; }
+@media (max-height: 620px) {
+  .game[data-layout="phone"] ~ .hsheet, .hsheet { padding: 10px 14px 10px; gap: 6px; }
+  .game[data-layout="phone"] .hsheet .h-top { display: none; }
+  .game[data-layout="phone"] .hsheet .h-inline { display: inline; }
+  .game[data-layout="phone"] .hsheet .h-nav .bpri, .game[data-layout="phone"] .hsheet .h-nav .bsec { height: 42px; }
+}
 .board:focus-visible .lens { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 45%, transparent), 0 4px 12px var(--lens-glow); }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

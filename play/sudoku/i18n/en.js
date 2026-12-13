@@ -192,6 +192,7 @@ export default {
  "gStreakMessage": "{count} Streak!",
  "gTapToUndo": "Tap to undo",
  "gUndo": "Undo",
+ "hiDailyTag": "Daily",
  "hiLevel": "Level",
  "hiScore": "Score",
  "hiTime": "Time",

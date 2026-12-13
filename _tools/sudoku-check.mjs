@@ -21,6 +21,7 @@ const OUT = args.find((a) => !a.startsWith('--')) || join(tmpdir(), 'sudoku-chec
 const only = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const scriptFile = (args.find((a) => a.startsWith('--script=')) || '').slice(9);
 const query = (args.find((a) => a.startsWith('--query=')) || '').slice(8);
+const state = (args.find((a) => a.startsWith('--state=')) || '').slice(8);
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 export const VIEWPORTS = [
@@ -108,7 +109,7 @@ async function run() {
   const { proc, ws } = await launchChrome();
   const cdp = new CDP(ws);
   await cdp.ready;
-  const extra = scriptFile ? await readFile(scriptFile, 'utf8') : '';
+  const extra = scriptFile ? `const STATE = ${JSON.stringify(state)};\n${await readFile(scriptFile, 'utf8')}` : '';
   const report = [];
   let failed = false;
   for (const vp of VIEWPORTS) {
@@ -142,7 +143,7 @@ async function run() {
       await sleep(400);
     }
     const shot = await cdp.send('Page.captureScreenshot', { format: 'png' }, sessionId);
-    const file = join(OUT, `${vp.name}.png`);
+    const file = join(OUT, `${vp.name}${state ? `-${state}` : ''}.png`);
     await writeFile(file, Buffer.from(shot.data, 'base64'));
     const bad = logs.filter((l) => !/favicon|gtag|googletagmanager|ERR_NAME_NOT_RESOLVED|net::ERR_/.test(l));
     if (bad.length || (checks && (checks.error || (checks.fail && checks.fail.length)))) failed = true;

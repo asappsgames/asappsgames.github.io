@@ -589,13 +589,45 @@ class App {
     // hint sheet over the controls
     const controls = this.L.mode === 'phone' ? [this.toolsEl, this.padEl] : [this.side];
     if (s.activeHint) {
+      // Phone: from just under the board to the bottom of the screen (the
+      // tools and pad are underneath); desk / landscape: over the pad column.
       const base = this.game.getBoundingClientRect();
       const rects = controls.map((c) => c.getBoundingClientRect());
-      const top = Math.min(...rects.map((r) => r.top)) - base.top - 4;
-      const bottom = Math.max(...rects.map((r) => r.bottom)) - base.top + 4;
-      const width = this.L.mode === 'phone' ? Math.min(this.L.span + 12, base.width) : Math.max(...rects.map((r) => r.width)) + 16;
-      const left = this.L.mode === 'phone' ? (base.width - width) / 2 : Math.min(...rects.map((r) => r.left)) - base.left - 8;
-      this.hintSheet.show(this.game, { left, top, width, height: Math.max(bottom - top, 196) }, s.activeHint);
+      const viewBottom = (window.visualViewport?.height || innerHeight) - base.top - 8;
+      let top;
+      let bottom;
+      let left;
+      let width;
+      const boardRect = this.board.el.getBoundingClientRect();
+      if (this.L.mode === 'phone') {
+        // Cover the tools and pad (they are wider than the board) down to the screen bottom.
+        top = boardRect.bottom - base.top + 10;
+        bottom = Math.max(viewBottom, Math.max(...rects.map((r) => r.bottom)) - base.top + 4);
+        const l = Math.min(boardRect.left, ...rects.map((r) => r.left)) - base.left - 6;
+        const r = Math.max(boardRect.right, ...rects.map((r) => r.right)) - base.left + 6;
+        left = l;
+        width = r - l;
+      } else {
+        top = Math.min(...rects.map((r) => r.top)) - base.top - 8;
+        bottom = Math.max(...rects.map((r) => r.bottom)) - base.top + 8;
+        const colL = Math.min(...rects.map((r) => r.left)) - base.left;
+        const colR = Math.max(...rects.map((r) => r.right)) - base.left;
+        if (this.L.mode === 'desk') {
+          // A little wider than the pad column, into the gap before the board.
+          width = Math.min(320, colR - colL + 48);
+          left = Math.max(-((base.left) - 8), (colL + colR) / 2 - width / 2);
+          left = Math.min(left, boardRect.left - base.left - 12 - width);
+        } else {
+          left = Math.max(colL - 8, boardRect.right - base.left + 8);
+          width = Math.max(colR + 8, left + 220) - left;
+        }
+        if (bottom - top < 260) {
+          const extra = 260 - (bottom - top);
+          top -= extra / 2;
+          bottom += extra / 2;
+        }
+      }
+      this.hintSheet.show(this.game, { left, top, width, height: bottom - top }, s.activeHint);
       for (const c of controls) c.inert = true;
     } else {
       this.hintSheet.hide();
@@ -646,7 +678,7 @@ class App {
     if (gate.kind === Gate.fastNotes) {
       this.pauseFor((resume) => {
         dialog({
-          art: 'freeFastNotes.webp', artW: 72, title: t('perkFastNotesTitle'),
+          art: 'fastNote.webp', artW: 76, title: t('perkFastNotesTitle'),
           body: this.perkBody('perkFastNotes', CompletionStreak.freeFastNotesDaysRequired),
           mid: this.streakWell(CompletionStreak.freeFastNotesDaysRequired),
           prim: { label: t('dlgOk'), onClick: () => this.close(resume) },
@@ -774,7 +806,7 @@ class App {
       const todayLevel = t(LEVEL_KEYS[DailyRules.difficultyFor(today)]);
       rows.push(this.lrow({
         cls: 'pri',
-        label: h('span', { style: { display: 'grid', gap: '3px', textAlign: 'left' } }, t('dcTitle').charAt(0) + t('dcTitle').slice(1).toLowerCase(), h('small', {}, `${t('webDailyToday')} · ${todayLevel}`)),
+        label: h('span', { style: { display: 'grid', gap: '3px', textAlign: 'left' } }, t('dcCoachTitle'), h('small', {}, `${t('webDailyToday')} · ${todayLevel}`)),
         right: h('img', { src: IMG('dailyCup.webp'), alt: '', width: 34, height: 34 }),
         onClick: () => this.close(() => this.openCalendar()),
       }));
@@ -948,9 +980,10 @@ class App {
         }
         const y = shown.getFullYear();
         const m = shown.getMonth() + 1;
+        const streakDays = dc.currentStreak();
         meta.replaceChildren(
           h('span', {}, t('dcDaysOfRequired', { cups: dc.cupsInMonth(y, m), required: dc.daysRequiredForTrophy(y, m) })),
-          h('b', {}, t('dcStreakDays', { count: dc.currentStreak() })));
+          streakDays > 0 ? h('b', {}, t('dcStreakDays', { count: streakDays })) : '');
         const key = DailyRules.dateKey(selected);
         const state = dc.stateFor(selected);
         const isToday = DailyRules.compareDays(selected, today) === 0;
