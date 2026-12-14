@@ -82,12 +82,14 @@ export const num = (n, lang = 'en') => new Intl.NumberFormat(lang).format(n);
  * `arm()` decides — 'run' starts a `fill` (ms) whose progress 0→1 goes to
  * `progress(u)` and ends in `complete()`; 'consumed' swallows the release;
  * anything else leaves the release as a plain tap. A release before the
- * fill completes is the ordinary tap (and `cancel()` runs).
+ * fill completes is the ordinary tap (and `cancel()` runs). `onPress(e)` runs
+ * on every press and `onRelease()` whenever that press ends, however it ends.
  */
-export function pressable(el, { onTap, hold } = {}) {
+export function pressable(el, { onTap, hold, onPress, onRelease } = {}) {
   let armTimer = null;
   let raf = 0;
   let state = 'idle'; // idle | down | filling | held
+  let pointer = null; // the pressing pointer
   let lastPointerUp = -1e9;
   const stopFill = () => {
     if (raf) cancelAnimationFrame(raf);
@@ -99,11 +101,39 @@ export function pressable(el, { onTap, hold } = {}) {
     stopFill();
     el.classList.remove('down');
   };
+  const isInside = (e) => {
+    const r = el.getBoundingClientRect();
+    const inBox = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    // An enlarged hit area (a ::after reaching past the box) counts as the control too.
+    return inBox || el.contains(document.elementFromPoint(e.clientX, e.clientY));
+  };
+  // A press must end even when the control misses its own events: a relayout that moves
+  // it mid-press drops its pointer capture, and a hidden tab sends nothing at all.
+  const winUp = (e) => {
+    if (e.pointerId !== pointer) return;
+    lastPointerUp = performance.now();
+    release(isInside(e));
+  };
+  const winCancel = (e) => {
+    if (e.pointerId === pointer) release(false);
+  };
+  const onHidden = () => {
+    if (document.hidden) release(false);
+  };
+  const watch = (on) => {
+    const m = on ? 'addEventListener' : 'removeEventListener';
+    window[m]('pointerup', winUp);
+    window[m]('pointercancel', winCancel);
+    document[m]('visibilitychange', onHidden);
+  };
   const release = (inside) => {
     if (state === 'idle') return;
     const was = state;
     state = 'idle';
+    pointer = null;
+    watch(false);
     reset();
+    onRelease?.();
     if (was === 'filling') {
       hold.cancel?.();
       if (inside) onTap?.();
@@ -113,9 +143,13 @@ export function pressable(el, { onTap, hold } = {}) {
   };
   el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || el.disabled) return;
+    release(false); // a second finger on the same control starts over
     state = 'down';
+    pointer = e.pointerId;
+    watch(true);
     el.classList.add('down');
     try { el.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+    onPress?.(e);
     if (!hold) return;
     armTimer = setTimeout(() => {
       armTimer = null;
@@ -147,14 +181,10 @@ export function pressable(el, { onTap, hold } = {}) {
   });
   el.addEventListener('pointerup', (e) => {
     lastPointerUp = performance.now();
-    const r = el.getBoundingClientRect();
-    release(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+    release(isInside(e));
   });
   el.addEventListener('pointercancel', () => release(false));
-  el.addEventListener('lostpointercapture', () => {
-    if (state === 'down' || state === 'filling') release(false);
-    else if (state === 'held') state = 'idle';
-  });
+  el.addEventListener('lostpointercapture', () => release(false));
   el.addEventListener('contextmenu', (e) => e.preventDefault());
   // A held Enter / Space must not repeat the press (each repeat would be a click).
   el.addEventListener('keydown', (e) => {

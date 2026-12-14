@@ -129,7 +129,7 @@ export class BoardView {
    * Renders the whole board from a plain view model.
    * @param {object} vm
    *   cells: [{value, kind: 'given'|'user'|'wrong'|null, notes: Set, fast: bool, colour}]
-   *   selected: index | null, emphasis: digit | null, wash: Set of indices,
+   *   selected: index | null, showSel: false hides the lens (a locked number), emphasis: digit | null, wash: Set of indices,
    *   same: Set of indices, theme: name, hint: {step, overlay, eliminations} | null,
    *   popCell: index | null, shakeCell: index | null
    */
@@ -160,11 +160,16 @@ export class BoardView {
         if (hl) v.el.classList.add(hl);
         prev.hl = hl;
       }
-      const sel = vm.selected === i && !step;
+      const sel = vm.selected === i && !step && vm.showSel !== false;
       if (prev.sel !== sel) {
         v.el.classList.toggle('sel', sel);
-        v.el.setAttribute('aria-selected', String(vm.selected === i));
         prev.sel = sel;
+      }
+      // Screen readers follow the selection even where the lens is hidden.
+      const ariaSel = vm.selected === i;
+      if (prev.ariaSel !== ariaSel) {
+        v.el.setAttribute('aria-selected', String(ariaSel));
+        prev.ariaSel = ariaSel;
       }
       const ring = !!(step && step.targetCells.has(i));
       if (prev.ring !== ring) {
@@ -238,7 +243,8 @@ export class BoardView {
 
     // lens: over a coloured cell it drops its tint (the colour stays true) and its rim
     // switches to an ink that keeps 3:1 on the colour
-    const showLens = vm.selected != null && !step;
+    const showLens = vm.selected != null && !step && vm.showSel !== false;
+    this.grid.classList.toggle('sel-hidden', vm.showSel === false && !step);
     const selColour = showLens ? vm.cells[vm.selected].colour : 0;
     if (this.lensColour !== selColour || this.lensTheme !== vm.theme) {
       this.lensColour = selColour;
@@ -259,6 +265,8 @@ export class BoardView {
       this.grid.setAttribute('aria-activedescendant', `sdk-c${vm.selected}`);
     } else {
       this.lens.classList.add('off');
+      // Hidden under a number lock, the selection still moves (Erase acts on it).
+      if (vm.selected != null && !step) this.grid.setAttribute('aria-activedescendant', `sdk-c${vm.selected}`);
     }
 
     // hint outline + drawing

@@ -22,8 +22,8 @@ export const RAIL_GAP = 150; // AdSense: content ads ≥ 150 px from a game
  */
 export function computeLayout(W, H, { wide = W >= 900 && H >= 441, tools = 4 } = {}) {
   if (wide) {
-    // Desk: status 30 + 8 gap above the board, margins below.
-    const sideByH = H - 30 - 8 - 32;
+    // Desk: status 36 + 12 gap above the board, margins below.
+    const sideByH = H - 36 - 12 - 32;
     const kw = 60;
     const kgap = 14;
     const colw = 3 * kw + 2 * kgap + 24; // pad width + breathing room

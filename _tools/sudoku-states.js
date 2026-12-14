@@ -105,6 +105,19 @@ switch (STATE) {
   case 'locked': await tap(app.tools.fast.el, 700); break;
   case 'hintlocked': s.hintsLeft = 0; await app.useHint(); await sleep(700); break;
   case 'pause': app.openPause(); await sleep(500); break;
-  default: out = { error: `unknown state ${STATE}` };
+  default: {
+    // hold-<digit>[-notes|-colour][-dark|-soft]: a touch hold part-way through the lock trace
+    const m = /^hold-(\d)(?:-(notes|colour))?(?:-(dark|soft))?$/.exec(STATE);
+    if (!m) { out = { error: `unknown state ${STATE}` }; break; }
+    if (m[3]) (await import('/play/sudoku/js/ui/theme.js')).applyTheme(document.body, m[3]);
+    await busyBoard();
+    if (m[2] === 'notes') s.game.notesMode = true;
+    if (m[2] === 'colour') app.handle(s.toggleColourMode());
+    app.render();
+    const el = app.keys[Number(m[1]) - 1].el;
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 11, button: 0, isPrimary: true, pointerType: 'touch' }));
+    await sleep(550); // the screenshot lands about 950 ms in: the trace part-way round
+  }
 }
 return out;

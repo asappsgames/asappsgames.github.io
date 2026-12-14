@@ -1,7 +1,7 @@
 /**
  * Overlays in the app's Platinum dialog kit (dialog_shell.dart): one layer
  * at a time — a centred dialog card or a bottom sheet over a scrim — plus
- * the message pill, points pop-ups, bonus banners and the win confetti.
+ * the win confetti. (Messages, bonus lines and "+120" show in the status row: lane.js.)
  * Focus moves into the overlay and back out; Escape closes when the
  * overlay allows it.
  */
@@ -142,43 +142,6 @@ export function sheet({ eye, children, dismiss, label }) {
 export function tiles(rows) {
   return h('div.tiles', { style: { gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` } },
     ...rows.map(([l, v, best]) => h(`div.tile${best ? '.best' : ''}`, {}, h('span', {}, l), h('b', {}, v))));
-}
-
-// ─── message pill ───────────────────────────────────────────────────
-
-let pillTimer = null;
-/**
- * Shows the transient message pill (the app's state-managed banner with a
- * resettable timer — never a toast stack).
- */
-export function showMessage(host, text, { error = false, ms = 2000, action = null } = {}) {
-  clearTimeout(pillTimer);
-  host.replaceChildren();
-  const pill = h(`div.pill${error ? '.err' : ''}`, {}, h('span', {}, text));
-  if (action) pill.append(button('pill-act', action.label, action.onClick));
-  host.append(pill);
-  pillTimer = setTimeout(() => {
-    pill.classList.add('out');
-    setTimeout(() => pill.remove(), 200);
-  }, ms);
-}
-export function hideMessage(host) {
-  clearTimeout(pillTimer);
-  host.replaceChildren();
-}
-
-/** "+120" rising over a cell. */
-export function pointsPopup(host, x, y, text) {
-  const p = h('div.pts', { style: { left: `${x}px`, top: `${y}px` } }, text);
-  host.append(p);
-  setTimeout(() => p.remove(), 950);
-}
-
-/** A bonus banner over the board ("Lightning Speed!  +50"). */
-export function bonusBanner(host, title, sub) {
-  const b = h('div.bonus', {}, h('b', {}, title), sub ? h('span', {}, sub) : null);
-  host.append(b);
-  setTimeout(() => b.remove(), 1650);
 }
 
 // ─── confetti (the app's ribbon popper, simplified) ─────────────────

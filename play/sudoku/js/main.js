@@ -24,8 +24,10 @@ import { Sound } from './ui/sound.js';
 import { loadStrings } from './ui/i18n.js';
 import {
   dialog, sheet, tiles, button, storeBadges, qrImage, closeOverlay, overlayOpen,
-  showMessage, hideMessage, pointsPopup, bonusBanner, confetti,
+  confetti,
 } from './ui/overlays.js';
+import { StatusLane } from './ui/lane.js';
+import { KeyPreview } from './ui/keypreview.js';
 
 /** First day of the web Daily Challenge (set to the publish day). */
 const WEB_DAILY_LAUNCH = new Date(2026, 11, 13); // TODO at publish: the publish day
@@ -40,6 +42,10 @@ const LEVEL_KEYS = {
 const TOOL_ART = { erase: 'erase.webp', fast: 'fastNote.webp', notes: 'notes.webp', hint: 'hint.webp', undo: 'undo.webp', colour: 'colourTool.webp' };
 const TOOL_SCALE = { erase: 0.74, fast: 0.7, notes: 0.7, hint: 0.8, undo: 0.7, colour: 0.72 };
 const SCORE_STEP_MS = 1100;
+const BONUS_MS = 1600; // how long one bonus line shows (the app's banner)
+const BONUS_AFTER_POP_MS = 550; // the "+120" beside the score is seen before the bonus pill covers it
+/** "+120" in the player's language (where the sign goes, which digits). */
+const signed = (n, lang) => new Intl.NumberFormat(lang, { signDisplay: 'always' }).format(n);
 
 const track = (name, params = {}) => {
   try { window.gtag?.('event', name, params); } catch { /* analytics never breaks play */ }
@@ -77,8 +83,7 @@ class App {
       awardCup: (date, r) => this.daily.awardCup(date, r),
     });
     this.hintsReady = this.loadHints();
-    this.view = { popCell: null, shakeCell: null };
-    this.scoreQueue = [];
+    this.view = { popCell: null, shakeCell: null, kbSel: null };
     this.timers = new Set();
     this.busy = false;
     this.stale = false;
@@ -111,8 +116,7 @@ class App {
   clearTimers() {
     for (const id of this.timers) clearTimeout(id);
     this.timers.clear();
-    clearTimeout(this.scoreTimer);
-    this.scoreQueue = [];
+    this.lane?.stopBonuses();
   }
 
   // ─── building the page ───────────────────────────────────────────
@@ -147,6 +151,8 @@ class App {
       this.status.mistWrap,
       h('span.s-acts', {}, actPause, actSettings),
     );
+    // Bonus lines, messages and "+120" all show in the status row, never on the board (owner pick).
+    this.lane = new StatusLane(this.status.el, this.status.scoreWrap, { refocus: () => this.board.grid.focus({ preventScroll: true }) });
 
     this.board = new BoardView({
       onCell: (i) => this.onCell(i),
@@ -211,21 +217,38 @@ class App {
     this.keys = [];
     this.padEl = h('div.pad', { role: 'group', 'aria-label': t('webNumbers') });
     for (let d = 1; d <= 9; d++) {
+      // Touch presses show the key's own preview chip above the finger, with the lock's trace on it.
+      const preview = new KeyPreview();
       const kd = h('span.kd', {}, String(d));
       const kc = h('span.kc', {}, '9');
       const key = h('button.key', { type: 'button', 'aria-label': String(d) }, kd, kc);
       this.padEl.append(key);
       this.keys.push({ el: key, kd, kc });
+      let touch = false; // this press is a finger (or pen): the trace runs on the chip, not the key
       pressable(key, {
         onTap: () => this.handle(this.session.inputDigit(d)),
+        onPress: (e) => {
+          touch = e.pointerType !== 'mouse';
+          if (!touch) return;
+          const colour = this.session.colourMode;
+          preview.show(key, { digit: d, notes: !colour && this.session.game?.notesMode, swatch: colour ? CELL_COLOURS[d - 1] : null });
+        },
+        onRelease: () => preview.hide(key),
         hold: {
           delay: 500, fill: 800,
-          arm: () => (this.session.canLockDigit(d) ? 'run' : 'tap'),
+          arm: () => (this.session.canLockDigit(d) && !overlayOpen() ? 'run' : 'tap'),
           progress: (u) => {
-            key.style.boxShadow = `inset 0 0 0 ${Math.max(0.5, 3 * u)}px color-mix(in srgb, var(--acc) ${Math.round(70 * u)}%, transparent)`;
+            if (touch) preview.progress(key, u);
+            else key.style.boxShadow = `inset 0 0 0 ${Math.max(0.5, 3 * u)}px color-mix(in srgb, var(--acc) ${Math.round(70 * u)}%, transparent)`;
           },
           complete: () => {
             key.style.boxShadow = '';
+            // A dialog that opened mid-hold (Pause from the keyboard) keeps the board as it was.
+            if (overlayOpen()) {
+              preview.hide(key);
+              return;
+            }
+            preview.complete(key);
             this.handle(this.session.lockDigit(d));
           },
           cancel: () => {
@@ -235,9 +258,8 @@ class App {
       });
     }
 
-    this.msgs = h('div.msgs', { role: 'status', 'aria-live': 'polite' }); // one stable live region for messages
     this.side = h('div.side');
-    this.game = h('div.game', {}, this.status.el, this.board.el, this.toolsEl, this.padEl, this.msgs);
+    this.game = h('div.game', {}, this.status.el, this.board.el, this.toolsEl, this.padEl);
     stage.replaceChildren(this.game);
 
     this.hintSheet = new HintSheet(this.i18n, {
@@ -306,14 +328,13 @@ class App {
     for (const c of [this.toolsEl, this.padEl, this.side]) c.inert = false;
     if (L.mode === 'phone') {
       if (this.side.isConnected) {
-        this.game.insertBefore(this.toolsEl, this.msgs);
-        this.game.insertBefore(this.padEl, this.msgs);
+        this.game.append(this.toolsEl, this.padEl);
         this.side.remove();
       }
     } else {
       this.side.replaceChildren(...(L.mode === 'desk' ? [this.padEl, this.toolsEl] : [this.toolsEl, this.padEl]));
       if (L.mode === 'desk') this.game.insertBefore(this.side, this.board.el);
-      else this.game.insertBefore(this.side, this.msgs);
+      else this.game.append(this.side);
     }
     document.querySelector('.play').classList.toggle('with-rail', L.rail);
     const rail = document.querySelector('.rail');
@@ -322,6 +343,13 @@ class App {
       rail.style.marginInlineStart = L.rail ? '158px' : ''; // ≥150 px (AdSense), with room for rounding
     }
     this.board.resize(L.side);
+    // Desk: dialogs and sheets centre on the board, not the window (the rail sits to one side).
+    const sdk = document.querySelector('.sdk');
+    if (sdk) {
+      const b = this.board.el.getBoundingClientRect();
+      const dx = L.mode === 'desk' ? Math.round(b.left + b.width / 2 - document.documentElement.clientWidth / 2) : 0;
+      sdk.style.setProperty('--game-dx', `${dx}px`);
+    }
     if (this.session.game) this.render();
   }
 
@@ -451,7 +479,7 @@ class App {
     clearInterval(this.autoTimer);
     this.autoTimer = null;
     this.hintSheet.hide();
-    hideMessage(this.msgs);
+    this.lane.hide({ instant: true });
     this.view.popCell = null;
     if (!document.hidden && !overlayOpen()) this.session.resumeClock();
     if (this.session.checkAutoComplete()) this.runAutoComplete();
@@ -467,6 +495,7 @@ class App {
   // ─── input ───────────────────────────────────────────────────────
 
   onCell(i) {
+    this.view.kbSel = null;
     this.handle(this.session.selectCell(i));
   }
 
@@ -552,6 +581,7 @@ class App {
       const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k] || [0, 0];
       // Moving with the keyboard only selects (a locked digit is not entered).
       s.selected = ((r + dr + 9) % 9) * 9 + ((c + dc + 9) % 9);
+      this.view.kbSel = s.lockedDigit; // the lock the arrow was pressed under
       this.render();
     } else if ((k === 'Backspace' || k === 'Delete') && e.shiftKey) {
       // Shift + Backspace: clear every note (hold Erase on touch screens).
@@ -596,7 +626,7 @@ class App {
     if (o.cleared) {
       this.message(this.t(o.cleared === 'colours' ? 'gAllColorsCleared' : 'gAllNotesCleared'), {
         ms: 4000,
-        action: { label: this.t('gTapToUndo'), onClick: () => { this.handle(this.session.undoHoldClear(o.cleared === 'colours')); hideMessage(this.msgs); } },
+        action: { label: this.t('gTapToUndo'), onClick: () => { this.handle(this.session.undoHoldClear(o.cleared === 'colours')); this.lane.hide(); } },
       });
     }
     if (o.hint) track('sudoku_hint', { technique: o.hint.hint.technique.name });
@@ -617,13 +647,12 @@ class App {
     if (p.result.status === 'correct') {
       this.view.popCell = p.cell;
       const g = s.game;
-      if (s.settings.pointsPopups && s.settings.displayScore && p.result.scoreDelta > 0) {
-        const r = this.board.cellRect(p.cell);
-        const base = this.game.getBoundingClientRect();
-        pointsPopup(this.game, r.left - base.left + r.width / 2, r.top - base.top + 2, `+${num(p.result.scoreDelta, this.i18n.lang)}`);
-      }
+      const pop = s.settings.pointsPopups && s.settings.displayScore && p.result.scoreDelta > 0;
+      if (pop) this.lane.pop(signed(p.result.scoreDelta, this.i18n.lang));
       if (s.settings.completionEffects) this.board.sweep(p.result.completedRows, p.result.completedCols, p.result.completedBlocks);
-      if (s.settings.bonusMessages && p.result.breakdown) this.queueScoreMessages(p.result.breakdown);
+      // The bonus pill opens out of the score once the "+120" beside it has been seen;
+      // on the winning move it shows at once (the win stops the lines still to come, as in the app).
+      if (s.settings.bonusMessages && p.result.breakdown) this.queueScoreMessages(p.result.breakdown, pop && !g.isWon ? BONUS_AFTER_POP_MS : 0);
       this.status.score.classList.remove('bump');
       void this.status.score.offsetWidth;
       this.status.score.classList.add('bump');
@@ -633,27 +662,21 @@ class App {
     }
   }
 
-  queueScoreMessages(b) {
+  queueScoreMessages(b, delay = 0) {
     const t = this.t;
     const lines = [];
-    if (b.speedMultiplier >= 2.5) lines.push([t('gLightningSpeed'), `×${b.speedMultiplier.toFixed(1)}`]);
-    else if (b.speedMultiplier >= 2.0) lines.push([t('gQuickMove'), `×${b.speedMultiplier.toFixed(1)}`]);
-    if (b.hintBonus > 0) lines.push([t('gSmartHintBonus'), `+${b.hintBonus}`]);
-    if (b.comebackBonus > 0) lines.push([t('gComeback'), `+${b.comebackBonus}`]);
-    if (b.streakBonus > 0) lines.push([t('gStreakMessage', { count: b.streakAfter }), `+${b.streakBonus}`]);
-    clearTimeout(this.scoreTimer);
-    this.scoreQueue = lines;
-    const next = () => {
-      const line = this.scoreQueue.shift();
-      if (!line) return;
-      bonusBanner(this.game, line[0], line[1]);
-      if (this.scoreQueue.length) this.scoreTimer = setTimeout(next, SCORE_STEP_MS);
-    };
-    next();
+    const lang = this.i18n.lang;
+    const times = (x) => `×${new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x)}`;
+    if (b.speedMultiplier >= 2.5) lines.push([t('gLightningSpeed'), times(b.speedMultiplier)]);
+    else if (b.speedMultiplier >= 2.0) lines.push([t('gQuickMove'), times(b.speedMultiplier)]);
+    if (b.hintBonus > 0) lines.push([t('gSmartHintBonus'), signed(b.hintBonus, lang)]);
+    if (b.comebackBonus > 0) lines.push([t('gComeback'), signed(b.comebackBonus, lang)]);
+    if (b.streakBonus > 0) lines.push([t('gStreakMessage', { count: b.streakAfter }), signed(b.streakBonus, lang)]);
+    this.lane.bonuses(lines, { delay, step: SCORE_STEP_MS, hold: BONUS_MS });
   }
 
   message(text, opts = {}) {
-    showMessage(this.msgs, text, opts);
+    this.lane.message(text, opts);
   }
 
   runAutoComplete() {
@@ -712,13 +735,18 @@ class App {
     const sel = s.selected;
     const selVal = g.valueAt(sel) || 0;
     const locked = s.lockedDigit;
+    // A locked number owns the highlight (app, owner 2026-09-28): only its copies light up;
+    // the last selection and its row / column / block shading stay off until the lock ends.
+    // Arrow keys bring the selection back for that lock, so a keyboard player sees where they are.
+    if (this.view.kbSel !== locked) this.view.kbSel = null; // a new lock (or none) starts hidden again
+    const showSel = locked === null || this.view.kbSel === locked;
     // No same-number emphasis while a hint is open (it would compete with the hint's drawing).
     const emphasis = s.hintActive ? null : locked || (g.isCorrectAt(sel) || g.board.isGiven(sel) ? selVal : 0) || null;
     const wash = new Set();
     const same = new Set();
     if (!s.hintActive) {
       for (let i = 0; i < 81; i++) {
-        if ((set.highlightRowsCols && (rowOf(i) === rowOf(sel) || colOf(i) === colOf(sel))) || (set.highlightBlocks && blockOf(i) === blockOf(sel))) wash.add(i);
+        if (showSel && ((set.highlightRowsCols && (rowOf(i) === rowOf(sel) || colOf(i) === colOf(sel))) || (set.highlightBlocks && blockOf(i) === blockOf(sel)))) wash.add(i);
         if (set.highlightIdentical && emphasis && g.valueAt(i) === emphasis && !g.isWrongAt(i)) same.add(i);
       }
     }
@@ -742,7 +770,7 @@ class App {
       };
     }
     this.board.render({
-      cells, selected: sel, emphasis, wash, same, theme: this.root.dataset.theme, hint,
+      cells, selected: sel, showSel, emphasis, wash, same, theme: this.root.dataset.theme, hint,
       popCell: this.view.popCell, shakeCell: this.view.shakeCell,
     });
 
@@ -954,8 +982,7 @@ class App {
   onWin(summary) {
     if (!summary) return;
     const t = this.t;
-    clearTimeout(this.scoreTimer); // bonus banners stop at the win, as in the app
-    this.scoreQueue = [];
+    this.lane.stopBonuses(); // bonus lines stop at the win, as in the app
     this.sound.play('win');
     this.sound.feedback('success');
     track('sudoku_win', { mode: summary.mode, difficulty: summary.difficulty, mistakes: summary.mistakes });

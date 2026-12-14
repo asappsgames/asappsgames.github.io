@@ -59,6 +59,18 @@ try {
   await tap(keyEl(sol));
   check('the right number lands', s().game.isCorrectAt(a));
   check('the score rises', s().game.score > 0, s().game.score);
+  {
+    // Owner pick (Dec 2026): texts during play show in the status row, never on the board.
+    const br = document.querySelector('.board-wrap').getBoundingClientRect();
+    const onBoard = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left < br.right && r.right > br.left && r.top < br.bottom && r.bottom > br.top; };
+    const chip = document.querySelector('.s-score .sup');
+    check('"+points" shows beside the score, not on the board', !!chip && !onBoard(chip));
+    app.message('Please select an empty cell');
+    await sleep(400);
+    const lane = document.querySelector('.status .lane.on');
+    check('a message shows in the status row, not on the board', !!lane && !onBoard(lane) && lane.textContent.includes('empty cell'));
+    app.lane.hide({ instant: true });
+  }
 
   const b = emptyCell();
   const wrong = (s().game.board.solutionAt(b) % 9) + 1;
@@ -91,6 +103,110 @@ try {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   await sleep(30);
   check('arrow keys move the selection', s().selected === (Math.floor(before / 9) * 9 + ((before % 9) + 1) % 9));
+
+  // ── number lock: the key preview chip and the hidden selection ─
+  {
+    const chipEl = () => document.querySelector('.kprev');
+    const press = (el, type = 'touch', pointerId = 9) => {
+      const r = el.getBoundingClientRect();
+      const o = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId, button: 0, isPrimary: pointerId === 9, pointerType: type };
+      el.dispatchEvent(new PointerEvent('pointerdown', o));
+      return { up: () => el.dispatchEvent(new PointerEvent('pointerup', o)), cancel: () => el.dispatchEvent(new PointerEvent('pointercancel', o)) };
+    };
+    const openCell = (d) => [...Array(81).keys()].find((i) => s().game.isCellEmpty(i) && s().game.board.solutionAt(i) === d);
+    // Digits with ≥ 2 cells to go, so one entry leaves the lock on.
+    const [dA, dB] = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => s().game.remainingForDigit(d) >= 2 && openCell(d) !== undefined);
+    const lensOff = () => document.querySelector('.lens').classList.contains('off');
+    const noSelection = () => lensOff() && !document.querySelector('.cell.sel') && !document.querySelector('.cell.rel');
+    const mistakes0 = s().game.mistakes;
+
+    let p = press(keyEl(dA));
+    await sleep(60);
+    const c = chipEl();
+    const kr = keyEl(dA).getBoundingClientRect();
+    const cr = c && c.getBoundingClientRect();
+    check('a touch press shows the key preview above the finger', !!c && c.textContent === String(dA) && cr.bottom <= kr.top + 1 && cr.left >= 0 && cr.right <= document.documentElement.clientWidth);
+    p.cancel();
+    await sleep(30);
+    check('a cancelled press (a scroll) drops the preview', !chipEl());
+    // A relayout mid-press can leave the key without its pointerup: the lift lands elsewhere.
+    p = press(keyEl(dA));
+    await sleep(60);
+    document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 9, clientX: 1, clientY: 1, button: 0, isPrimary: true, pointerType: 'touch' }));
+    await sleep(30);
+    check('a finger lifted away from the key still ends the press', !chipEl() && !keyEl(dA).classList.contains('down'));
+    // Two fingers on two keys: each key shows its own chip.
+    p = press(keyEl(dA));
+    const q = press(keyEl(dB), 'touch', 10);
+    await sleep(60);
+    const two = [...document.querySelectorAll('.kprev')].map((el) => el.textContent).sort().join();
+    p.cancel();
+    await sleep(30);
+    const left = [...document.querySelectorAll('.kprev')].map((el) => el.textContent).join();
+    q.cancel();
+    await sleep(30);
+    check('two fingers on two keys show a chip each', two === [dA, dB].sort().join() && left === String(dB) && !chipEl(), `${two} / ${left}`);
+    p = press(keyEl(dB), 'mouse');
+    await sleep(950);
+    check('a mouse hold shows no preview; its trace runs on the key', !chipEl() && !!keyEl(dB).style.boxShadow);
+    await until(() => s().lockedDigit === dB, 1500);
+    p.up();
+    await sleep(60);
+    check('a mouse hold locks the number too', s().lockedDigit === dB && !keyEl(dB).style.boxShadow);
+    await tap(keyEl(dB));
+
+    p = press(keyEl(dA));
+    await sleep(950);
+    const dash = chipEl()?.querySelector('.kp-trace path')?.getAttribute('stroke-dasharray') || '';
+    const u = parseFloat(dash);
+    check('holding a key runs the lock trace round the preview', chipEl()?.querySelector('.kp-trace').style.visibility === '' && u > 0.2 && u < 0.95, dash);
+    await until(() => s().lockedDigit === dA, 1500);
+    check('the hold locks the number', s().lockedDigit === dA && keyEl(dA).classList.contains('locked'));
+    check('the preview drops after the lock, finger still down', await until(() => !chipEl(), 600));
+    p.up();
+    await sleep(60);
+
+    const ariaSel = () => [...document.querySelectorAll('.cell[aria-selected="true"]')].map((el) => Number(el.dataset.i));
+    const cA = openCell(dA);
+    await tap(cellEl(cA));
+    check('a locked number goes into the tapped cell', s().game.valueAt(cA) === dA && s().selected === cA);
+    check('a locked number shows no selection or row / column / block shading', noSelection());
+    check('screen readers still follow the selection under a lock', ariaSel().join() === String(cA), ariaSel().join());
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await sleep(30);
+    check('an arrow key shows the selection under a lock', !lensOff() && !!document.querySelector('.cell.sel'));
+    p = press(keyEl(dB));
+    await until(() => s().lockedDigit === dB, 2000);
+    p.up();
+    await sleep(60);
+    const same = [...document.querySelectorAll('.cell.same')];
+    const sameOk = same.length > 0 && same.every((el) => s().game.valueAt(Number(el.dataset.i)) === dB);
+    check('locking another number keeps the last entry unselected', s().lockedDigit === dB && noSelection() && sameOk);
+    await tap(keyEl(dB));
+    check('a key tap unlocks and the selection comes back', s().lockedDigit === null && !lensOff() && !!document.querySelector('.cell.sel') && !!document.querySelector('.cell.rel'));
+    check('one cell is selected for screen readers', ariaSel().join() === String(s().selected), ariaSel().join());
+    check('no preview stays up after a tap', !chipEl());
+
+    const cB = openCell(dB);
+    await tap(cellEl(cB));
+    p = press(keyEl(dB));
+    await sleep(800);
+    p.up();
+    await sleep(60);
+    check('letting go before the lock is an ordinary entry', s().lockedDigit === null && s().game.valueAt(cB) === dB && !chipEl());
+    check('the lock flow made no mistakes', s().game.mistakes === mistakes0);
+  }
+
+  // ── right-to-left languages keep the pad 1→9 and the tools in the app's order ─
+  {
+    const x = (el) => el.getBoundingClientRect().left;
+    const prevDir = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    const padLtr = x(keyEl(1)) < x(keyEl(2)) && x(keyEl(2)) < x(keyEl(3));
+    const toolsLtr = x(app.tools.erase.el) < x(app.tools.hint.el);
+    document.documentElement.dir = prevDir;
+    check('in a right-to-left language the pad still runs 1→9 and the tools keep their order', padLtr && toolsLtr);
+  }
 
   // ── locked Fast Notes ──────────────────────────────────────────
   await tap(app.tools.fast.el, 400);
