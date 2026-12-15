@@ -38,7 +38,11 @@ try {
   if (!rail.hidden) {
     const rr = rail.getBoundingClientRect();
     const game = document.querySelector('.game').getBoundingClientRect();
-    check('rail ad space is ≥150 px from the game', rr.left - Math.max(board.right, game.right) >= 150, Math.round(rr.left - Math.max(board.right, game.right)));
+    // The rail sits after the game: on the right, or on the left in a right-to-left language.
+    const railGap = document.documentElement.dir === 'rtl'
+      ? Math.min(board.left, game.left) - rr.right
+      : rr.left - Math.max(board.right, game.right);
+    check('rail ad space is ≥150 px from the game', railGap >= 150, Math.round(railGap));
   }
   const adm = document.getElementById('ad-mob');
   if (getComputedStyle(adm).display !== 'none') {

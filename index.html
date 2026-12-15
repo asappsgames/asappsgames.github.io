@@ -274,8 +274,14 @@ h1{font-size:clamp(28px,4.2vw,50px);line-height:1.05;font-weight:800;letter-spac
 .store.gp img{height:58px}
 .store:hover{transform:translateY(-2px);filter:drop-shadow(0 8px 16px rgba(22,18,31,.28))}
 .store:active{transform:scale(.97)}
-.play-web{font-size:13.5px;font-weight:700;color:#4F62FF}
-.play-web:hover{text-decoration:underline}
+/* "Play in your browser": drawn to match the App Store badge above it (its size, corners, grey hairline and two lines); em-sized so one font-size scales it */
+.store.web{font-size:10px;width:12em;height:4em;display:flex;align-items:center;justify-content:center;gap:.7em;padding:0 1em;
+  background:#000;color:#fff;border:.1em solid #a6a6a6;border-radius:.62em;line-height:1;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+.store.web svg{width:2.1em;height:2.1em;flex:0 0 auto}
+.store.web span{display:flex;flex-direction:column;gap:.2em;white-space:nowrap}
+.store.web small{font-size:.86em;font-weight:500}
+.store.web b{font-size:1.6em;font-weight:500;letter-spacing:-.01em}
 
 /* PROMISE */
 .promise{margin:48px 0 10px;background:linear-gradient(120deg,#FFF4E3,#F4ECFF);border-radius:26px;padding:38px 30px;text-align:center}
@@ -342,6 +348,7 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:32px 24px;text-a
   .card .stores{gap:2px}
   .store img{height:30px}
   .store.gp img{height:43px}
+  .store.web{font-size:7.5px}
   .promise{margin:26px 0 8px;padding:26px 18px;border-radius:20px}
   .promise h2{font-size:21px}
   .wont span{font-size:12.5px;padding:9px 13px}
@@ -418,8 +425,8 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:32px 24px;text-a
             <div class="stores">
               <a class="store" href="https://apps.apple.com/us/app/sudoku-no-pop-up-ads/id1624437334" rel="noopener" target="_blank"><img width="718" height="240" src="/Images/common/app-store-badge.png" alt="Download Sudoku on the App Store" loading="lazy"></a>
               <a class="store gp" href="https://play.google.com/store/apps/details?id=com.ASAppsGamesAU.sudoku" rel="noopener" target="_blank"><img width="646" height="250" src="/Images/common/google-play-badge.png" alt="Get Sudoku on Google Play" loading="lazy"></a>
+              <a class="store web" href="/play/sudoku/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2c2.6 2.8 4 6.2 4 10s-1.4 7.2-4 10c-2.6-2.8-4-6.2-4-10s1.4-7.2 4-10z"/></svg><span><small>Play in your</small> <b>Browser</b></span></a>
             </div>
-            <a class="play-web" href="/play/sudoku/">Play in your browser &rarr;</a>
           </div>
         </article>
 <article class="card reveal" style="--c:var(--c-solitaire)">

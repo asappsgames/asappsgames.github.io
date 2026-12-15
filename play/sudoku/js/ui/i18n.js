@@ -7,46 +7,115 @@
  * {n, plural, =0{…} one{…} other{…}} (nested, with # for the number).
  */
 
-/** Locales the game ships, as the app names them. */
-export const LOCALES = ['en'];
+/** Locales the game ships, as the app names them (its lib/l10n/app_<locale>.arb files). */
+export const LOCALES = [
+  'ar', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'es_MX', 'fa', 'fi', 'fr', 'fr_CA', 'he', 'hi', 'hr', 'hu', 'id',
+  'it', 'ja', 'ko', 'ms', 'nb', 'nl', 'pl', 'pt', 'pt_PT', 'ro', 'ru', 'sk', 'sv', 'th', 'tr', 'uk', 'vi', 'zh', 'zh_TW',
+];
+
+/** Languages written right to left. */
+const RTL = ['ar', 'fa', 'he', 'ur'];
+
+/** Old or umbrella language codes browsers still send. */
+const ALIASES = { iw: 'he', in: 'id', no: 'nb', nn: 'nb' };
+
+/** Regions that write Chinese in Traditional characters. */
+const TRADITIONAL = ['TW', 'HK', 'MO'];
+
+/**
+ * Regions whose Spanish reads as Latin American: Latin America (419) and its
+ * parts (South America 005, Central America 013, the Caribbean 029), the
+ * Spanish-speaking countries there, and the United States.
+ */
+const LATIN_AMERICA = [
+  '419', '005', '013', '029', 'AR', 'BO', 'BZ', 'CL', 'CO', 'CR', 'CU', 'DO', 'EC', 'GT', 'HN', 'MX', 'NI', 'PA', 'PE',
+  'PR', 'PY', 'SV', 'US', 'UY', 'VE',
+];
+
+/**
+ * Picks the locale for the browser's ordered language list, as the app's
+ * resolveAppLocale does for the phone's: exact language + region first,
+ * then language only, trying each preference in turn; English otherwise.
+ * Three web additions: Chinese follows its script (Hant, or Taiwan / Hong
+ * Kong / Macau with no script, is Traditional), Norwegian 'no' / 'nn' read
+ * as Bokmål, and Latin American Spanish (es-419, es-AR, es-US…) gets the
+ * Mexican translation; Spanish with no region, or Spain's, stays es.
+ * @param {readonly string[]} preferred e.g. navigator.languages
+ */
+export function resolveLocale(preferred = []) {
+  for (const raw of preferred) {
+    const all = String(raw || '').replace(/_/g, '-').split('-').filter(Boolean);
+    // language[-script][-region] only: stop at an extension (-u-…, -x-…)
+    const end = all.findIndex((p, i) => i > 0 && p.length === 1);
+    const parts = end > 0 ? all.slice(0, end) : all;
+    if (!parts.length) continue;
+    const base = parts[0].toLowerCase();
+    const language = ALIASES[base] || base;
+    const script = /^[a-z]{4}$/i.test(parts[1] || '') ? parts[1].toLowerCase() : undefined;
+    const regionTag = parts[script ? 2 : 1] || '';
+    const region = /^([a-z]{2}|\d{3})$/i.test(regionTag) ? regionTag.toUpperCase() : undefined;
+    if (language === 'zh') return script === 'hant' || (!script && TRADITIONAL.includes(region)) ? 'zh_TW' : 'zh';
+    if (language === 'es' && LATIN_AMERICA.includes(region)) return 'es_MX';
+    if (region && LOCALES.includes(`${language}_${region}`)) return `${language}_${region}`;
+    if (LOCALES.includes(language)) return language;
+  }
+  return 'en';
+}
+
+/** The BCP 47 tag for a locale (html lang, Intl). The app's pt is Brazilian and its zh Simplified. */
+const TAGS = { pt: 'pt-BR', zh: 'zh-Hans', zh_TW: 'zh-TW' };
+export const tagFor = (locale) => TAGS[locale] || locale.replace('_', '-');
 
 const cache = new Map();
 
 /**
- * Loads the strings for a locale (falls back to English per key).
- * @returns {Promise<{t: (key: string, args?: object) => string, lang: string, rtl: boolean, strings: object}>}
+ * Loads the strings for a locale (falls back to English per key). If a
+ * locale's file fails to load the whole page stays English, rather than an
+ * English page marked (and mirrored) as that language.
+ * @returns {Promise<{t: (key: string, args?: object) => string, locale: string, lang: string, intl: string, rtl: boolean, strings: object}>}
  */
 export async function loadStrings(locale = 'en') {
-  const lang = LOCALES.includes(locale) ? locale : 'en';
-  if (!cache.has(lang)) {
+  const code = LOCALES.includes(locale) ? locale : 'en';
+  if (!cache.has(code)) {
     cache.set(
-      lang,
+      code,
       (async () => {
-        const [appEn, webEn] = await Promise.all([import('../../i18n/en.js'), import('../../i18n/web-en.js')]);
-        let strings = { ...appEn.default, ...webEn.default };
-        if (lang !== 'en') {
-          const [app, web] = await Promise.all([
-            import(`../../i18n/${lang}.js`).catch(() => ({ default: {} })),
-            import(`../../i18n/web-${lang}.js`).catch(() => ({ default: {} })),
-          ]);
-          strings = { ...strings, ...app.default, ...web.default };
+        // All four files at once: a visitor in another language waits for one round trip, not two.
+        const files = [import('../../i18n/en.js'), import('../../i18n/web-en.js')];
+        if (code !== 'en') files.push(import(`../../i18n/${code}.js`), import(`../../i18n/web-${code}.js`));
+        const [appEn, webEn, app, web] = await Promise.allSettled(files);
+        if (appEn.status === 'rejected') throw appEn.reason;
+        if (webEn.status === 'rejected') throw webEn.reason;
+        const english = { ...appEn.value.default, ...webEn.value.default };
+        if (code === 'en') return makeTranslator(english, 'en');
+        if (app.status === 'rejected' || web.status === 'rejected') {
+          console.error(`Sudoku: the ${code} strings did not load; showing English.`, (app.status === 'rejected' ? app : web).reason);
+          return makeTranslator(english, 'en');
         }
-        return makeTranslator(strings, lang);
+        return makeTranslator({ ...english, ...app.value.default, ...web.value.default }, code);
       })(),
     );
   }
-  return cache.get(lang);
+  return cache.get(code);
 }
 
-/** A translator over a flat key → message object. */
-export function makeTranslator(strings, lang = 'en') {
+/**
+ * A translator over a flat key → message object.
+ * `locale` is the app's name ('es_MX'), `lang` its BCP 47 tag ('es-MX'),
+ * and `intl` the tag every number and date formatter takes: Gregorian
+ * dates and Western digits in every language, as the app shows them
+ * (Intl would otherwise give fa the Persian calendar and digits, th the
+ * Buddhist year, bn Bengali digits).
+ */
+export function makeTranslator(strings, locale = 'en') {
+  const lang = tagFor(locale);
   const plural = new Intl.PluralRules(lang);
   const t = (key, args = {}) => {
     const msg = strings[key];
     if (msg == null) return key;
     return format(msg, args, plural);
   };
-  return { t, lang, rtl: ['ar', 'fa', 'he', 'ur'].includes(lang), strings };
+  return { t, locale, lang, intl: `${lang}-u-ca-gregory-nu-latn`, rtl: RTL.includes(lang.split('-')[0]), strings };
 }
 
 /** Formats one ICU message. */

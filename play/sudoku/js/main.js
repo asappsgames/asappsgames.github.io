@@ -21,7 +21,7 @@ import { computeLayout, applyLayout } from './ui/layout.js';
 import { BoardView } from './ui/board.js';
 import { HintSheet } from './ui/hintview.js';
 import { Sound } from './ui/sound.js';
-import { loadStrings } from './ui/i18n.js';
+import { loadStrings, resolveLocale } from './ui/i18n.js';
 import {
   dialog, sheet, tiles, button, storeBadges, qrImage, closeOverlay, overlayOpen,
   confetti,
@@ -30,7 +30,7 @@ import { StatusLane } from './ui/lane.js';
 import { KeyPreview } from './ui/keypreview.js';
 
 /** First day of the web Daily Challenge (set to the publish day). */
-const WEB_DAILY_LAUNCH = new Date(2026, 11, 13); // TODO at publish: the publish day
+const WEB_DAILY_LAUNCH = new Date(2026, 11, 15); // published 16 Dec in Australia, still 15 Dec in the Americas: no one's today falls before it
 const PREFS_KEY = 'asapps.sudoku.prefs';
 const LAST_LEVEL_KEY = 'asapps.sudoku.lastLevel';
 const LAST_MODE_KEY = 'asapps.sudoku.lastMode';
@@ -41,10 +41,12 @@ const LEVEL_KEYS = {
 };
 const TOOL_ART = { erase: 'erase.webp', fast: 'fastNote.webp', notes: 'notes.webp', hint: 'hint.webp', undo: 'undo.webp', colour: 'colourTool.webp' };
 const TOOL_SCALE = { erase: 0.74, fast: 0.7, notes: 0.7, hint: 0.8, undo: 0.7, colour: 0.72 };
+const LEVEL_MIN_FS = 10; // a long level name shrinks to this before it is cut with "…" (fitLevel)
+const CAPTION_MIN_FS = 8; // a long tool caption shrinks to this before a word may break (fitCaptions)
 const SCORE_STEP_MS = 1100;
 const BONUS_MS = 1600; // how long one bonus line shows (the app's banner)
 const BONUS_AFTER_POP_MS = 550; // the "+120" beside the score is seen before the bonus pill covers it
-/** "+120" in the player's language (where the sign goes, which digits). */
+/** "+120" in the player's language (where the sign goes; Western digits, given i18n.intl). */
 const signed = (n, lang) => new Intl.NumberFormat(lang, { signDisplay: 'always' }).format(n);
 
 const track = (name, params = {}) => {
@@ -291,10 +293,22 @@ class App {
     this.fillStaticText();
   }
 
-  /** The install card / promo text in the page is static HTML; only the QR alt needs the translator. */
+  /**
+   * Translates the page's static HTML (site bar, install card, promo).
+   * A translated link inside an English part of the page (the site menu)
+   * carries the game's language and direction itself.
+   */
   fillStaticText() {
-    for (const el of document.querySelectorAll('[data-t]')) el.textContent = this.t(el.dataset.t);
+    const { lang, rtl } = this.i18n;
+    for (const el of document.querySelectorAll('[data-t]')) {
+      el.textContent = this.t(el.dataset.t);
+      if (el.parentElement?.closest('[lang]')?.lang === 'en' && lang !== 'en') {
+        el.lang = lang;
+        el.dir = rtl ? 'rtl' : 'ltr';
+      }
+    }
     for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', this.t(el.dataset.tAria));
+    for (const el of document.querySelectorAll('[data-t-alt]')) el.alt = this.t(el.dataset.tAlt);
   }
 
   /** The small-viewport height (browser toolbars shown): stable while the page scrolls. */
@@ -363,7 +377,8 @@ class App {
     if (dailySave && !this.playableDay(dailySave.dailyDate)) this.session.clearSave('daily');
     if (param !== null) {
       // A ?daily= link opens that day only when it can be played; otherwise today's.
-      history.replaceState(null, '', url.pathname + url.hash);
+      const lang = url.searchParams.get('lang');
+      history.replaceState(null, '', url.pathname + (lang ? `?lang=${encodeURIComponent(lang)}` : '') + url.hash);
       const key = this.playableDay(param) ? param : this.daily.todayKey;
       await this.startDaily(key, { fromLink: true, confirm: false });
     } else if (this.storage.get(LAST_MODE_KEY) === 'daily' && this.session.savedInfo('daily')) {
@@ -431,7 +446,7 @@ class App {
     // Starting a different day's Daily would discard an unfinished one: ask first (as the app does).
     const saved = this.session.savedInfo('daily');
     if (confirm && !restart && saved && saved.dailyDate && saved.dailyDate !== dateKey) {
-      const fmt = new Intl.DateTimeFormat(this.i18n.lang, { weekday: 'long', day: 'numeric', month: 'long' });
+      const fmt = new Intl.DateTimeFormat(this.i18n.intl, { weekday: 'long', day: 'numeric', month: 'long' });
       const day = fmt.format(DailyRules.parseDateKey(dateKey));
       const other = fmt.format(DailyRules.parseDateKey(saved.dailyDate));
       dialog({
@@ -552,12 +567,14 @@ class App {
     if (s.hintActive) {
       // Enter on a focused sheet button is that button's own click.
       if (k === 'Enter' && e.target && e.target.closest && e.target.closest('button')) return;
-      if (k === 'ArrowRight' || k === 'Enter') {
+      // Right to left, Back sits on the right (hintview): the arrows follow the buttons.
+      const [fwd, back] = this.i18n.rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+      if (k === fwd || k === 'Enter') {
         e.preventDefault();
         const a = s.activeHint;
         if (a.stepIndex >= a.hint.steps.length - 1) this.handle(s.applyHint());
         else { s.hintNextStep(); this.render(); }
-      } else if (k === 'ArrowLeft') {
+      } else if (k === back) {
         e.preventDefault();
         s.hintPrevStep();
         this.render();
@@ -648,7 +665,7 @@ class App {
       this.view.popCell = p.cell;
       const g = s.game;
       const pop = s.settings.pointsPopups && s.settings.displayScore && p.result.scoreDelta > 0;
-      if (pop) this.lane.pop(signed(p.result.scoreDelta, this.i18n.lang));
+      if (pop) this.lane.pop(signed(p.result.scoreDelta, this.i18n.intl));
       if (s.settings.completionEffects) this.board.sweep(p.result.completedRows, p.result.completedCols, p.result.completedBlocks);
       // The bonus pill opens out of the score once the "+120" beside it has been seen;
       // on the winning move it shows at once (the win stops the lines still to come, as in the app).
@@ -665,8 +682,8 @@ class App {
   queueScoreMessages(b, delay = 0) {
     const t = this.t;
     const lines = [];
-    const lang = this.i18n.lang;
-    const times = (x) => `×${new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x)}`;
+    const lang = this.i18n.intl;
+    const times = (x) => `×${x.toFixed(1)}`; // the app's GameStrings.multiplier: a point in every language
     if (b.speedMultiplier >= 2.5) lines.push([t('gLightningSpeed'), times(b.speedMultiplier)]);
     else if (b.speedMultiplier >= 2.0) lines.push([t('gQuickMove'), times(b.speedMultiplier)]);
     if (b.hintBonus > 0) lines.push([t('gSmartHintBonus'), signed(b.hintBonus, lang)]);
@@ -722,10 +739,11 @@ class App {
     }
     this.status.level.querySelector('.chev, svg:last-child')?.classList.add('chev');
     this.status.level.setAttribute('aria-label', `${s.mode === 'daily' ? t('dcTitle') : t('dlgDifficulty')}: ${lvl}`);
-    this.status.score.textContent = num(g.score, this.i18n.lang);
+    this.status.score.textContent = num(g.score, this.i18n.intl);
     this.status.time.textContent = clock(s.elapsed);
     this.status.mist.textContent = `${g.mistakes}/${g.allowedMistakes}`;
-    this.status.scoreWrap.setAttribute('aria-label', `${t('hiScore')} ${num(g.score, this.i18n.lang)}`);
+    this.fitLevel(set);
+    this.status.scoreWrap.setAttribute('aria-label', `${t('hiScore')} ${num(g.score, this.i18n.intl)}`);
     this.status.mistWrap.setAttribute('aria-label', `${t('dlgMistakes')} ${g.mistakes}/${g.allowedMistakes}`);
     this.status.mistWrap.classList.toggle('hit', g.mistakes > 0);
     this.status.el.classList.toggle('no-score', !set.displayScore);
@@ -791,6 +809,7 @@ class App {
     this.setBadge(tl.notes, colour ? '' : g.notesMode ? 'ON' : 'OFF', g.notesMode);
     tl.notes.el.classList.toggle('on', g.notesMode || colour);
     tl.hint.cap.textContent = t(set.smartHints ? 'gSmartHint' : 'gHint');
+    this.fitCaptions();
     this.setBadge(tl.hint, s.hintsLeft > 0 ? String(s.hintsLeft) : 'lock', s.hintsLeft > 0);
     // Screen readers: the visible caption plus its state.
     const lockWord = t('dcLocked');
@@ -846,25 +865,112 @@ class App {
         bottom = Math.max(...rects.map((r) => r.bottom)) - base.top + 8;
         const colL = Math.min(...rects.map((r) => r.left)) - base.left;
         const colR = Math.max(...rects.map((r) => r.right)) - base.left;
+        const boardL = boardRect.left - base.left;
+        const boardR = boardRect.right - base.left;
+        const winL = -base.left + 8;
+        const winR = document.documentElement.clientWidth - base.left - 8;
+        // The column sits before the board on desk and after it in landscape; a right-to-left page swaps the sides.
+        const colAfter = colL >= boardR - 1;
         if (this.L.mode === 'desk') {
-          // A little wider than the pad column, into the gap before the board.
-          width = Math.min(320, colR - colL + 48);
-          left = Math.max(-(base.left - 8), (colL + colR) / 2 - width / 2);
-          left = Math.min(left, boardRect.left - base.left - 12 - width);
+          // A little wider than the pad column, into the gap between it and the board; never past
+          // the window or onto the board (five tools make the column wider than its track).
+          const lo = colAfter ? boardR + 12 : winL;
+          const hi = colAfter ? winR : boardL - 12;
+          width = Math.min(320, colR - colL + 48, hi - lo);
+          left = Math.min(Math.max((colL + colR) / 2 - width / 2, lo), hi - width);
+        } else if (colAfter) {
+          left = Math.max(colL - 8, boardR + 8);
+          width = Math.min(Math.max(colR + 8, left + 220), winR) - left;
         } else {
-          left = Math.max(colL - 8, boardRect.right - base.left + 8);
-          width = Math.max(colR + 8, left + 220) - left;
+          const right = Math.min(colR + 8, boardL - 8);
+          left = Math.max(winL, Math.min(colL - 8, right - 220));
+          width = right - left;
         }
         if (bottom - top < 260) {
           const extra = 260 - (bottom - top);
           top -= extra / 2;
           bottom += extra / 2;
         }
+        if (this.L.mode === 'land') {
+          // The status row runs over the column too: the sheet starts no higher than the board and ends
+          // just past its foot, inside the window; on the shortest windows its text scrolls.
+          const boardTop = boardRect.top - base.top;
+          if (top < boardTop) {
+            bottom += boardTop - top;
+            top = boardTop;
+          }
+          const foot = Math.min(boardRect.bottom - base.top + 8, document.documentElement.clientHeight - base.top - 8);
+          bottom = Math.min(bottom, Math.max(foot, top + 180));
+        }
       }
       this.hintSheet.show(this.game, { left, top, width, height: bottom - top }, s.activeHint);
       for (const c of controls) c.inert = true;
     } else {
       this.hintSheet.hide();
+    }
+  }
+
+  /**
+   * The level name shrinks to fit its chip rather than being cut, as the
+   * app's level label scales down (status_row.dart, FittedBox). The chip
+   * is rebuilt on every render, so the size found is kept and re-applied
+   * until the name, the row's width, the chip kind, or the score's or
+   * time's length changes.
+   */
+  fitLevel(set) {
+    const b = this.status.level.querySelector('b');
+    const row = this.status.el.clientWidth;
+    if (!b || !row || !this.status.level.offsetParent) return;
+    const key = [b.textContent, row, this.session.mode, this.status.score.textContent.length, this.status.time.textContent.length,
+      set.displayScore, set.displayTimer].join('|');
+    if (this.levelFit?.key === key) {
+      if (this.levelFit.fs) b.style.fontSize = `${this.levelFit.fs}px`;
+      return;
+    }
+    b.style.fontSize = ''; // the clock's refit reuses a chip that may already be shrunk
+    const base = parseFloat(getComputedStyle(b).fontSize);
+    let fs = base;
+    while (b.scrollWidth > b.clientWidth + 0.5 && fs > LEVEL_MIN_FS) {
+      fs -= 0.5;
+      b.style.fontSize = `${fs}px`;
+    }
+    this.levelFit = { key, fs: fs < base ? fs : 0 };
+  }
+
+  /**
+   * A long tool caption shrinks until it fits its two lines, as the app
+   * scales one down (tool_bar.dart); a word too long even at the smallest
+   * size breaks anywhere. Measured again only when its text, the tool's
+   * width or the window's width (the base size is 3.1vw) changes.
+   */
+  fitCaptions() {
+    const vw = document.documentElement.clientWidth;
+    for (const { el, cap } of Object.values(this.tools)) {
+      const w = el.clientWidth;
+      if (!w || !cap.offsetParent) {
+        delete cap.dataset.fit; // hidden (no Undo button): measure once it shows
+        continue;
+      }
+      const key = `${cap.textContent}|${w}|${vw}|${this.L?.mode}`;
+      if (cap.dataset.fit === key) continue;
+      cap.dataset.fit = key;
+      cap.style.fontSize = '';
+      cap.classList.remove('brk');
+      const fits = () => cap.scrollWidth <= cap.clientWidth + 0.5 && cap.scrollHeight <= cap.clientHeight + 0.5;
+      const base = parseFloat(getComputedStyle(cap).fontSize);
+      const shrink = () => {
+        let fs = base;
+        cap.style.fontSize = '';
+        while (!fits() && fs > CAPTION_MIN_FS) {
+          fs -= 0.5;
+          cap.style.fontSize = `${fs}px`;
+        }
+      };
+      shrink();
+      if (!fits()) {
+        cap.classList.add('brk');
+        shrink();
+      }
     }
   }
 
@@ -990,7 +1096,7 @@ class App {
     const showPenalty = summary.penalty > 0 && summary.mode === 'daily';
     const delay = showPenalty ? 1700 : 900;
     if (showPenalty) {
-      this.later(() => this.message(`${summary.mistakes} ${t('dlgMistakes')}  \u2212${num(summary.penalty, this.i18n.lang)}`, { error: true, ms: 1500 }), 650);
+      this.later(() => this.message(`${summary.mistakes} ${t('dlgMistakes')}  \u2066\u2212${num(summary.penalty, this.i18n.intl)}\u2069`, { error: true, ms: 1500 }), 650);
     }
     this.later(() => this.render(), delay - 100);
     this.later(async () => {
@@ -1001,7 +1107,7 @@ class App {
 
   openWin(summary) {
     const t = this.t;
-    const lang = this.i18n.lang;
+    const lang = this.i18n.intl;
     const daily = summary.mode === 'daily';
     const mid = [
       tiles([
@@ -1056,14 +1162,14 @@ class App {
       const todayLevel = t(LEVEL_KEYS[DailyRules.difficultyFor(today)]);
       rows.push(this.lrow({
         cls: 'pri',
-        label: h('span', { style: { display: 'grid', gap: '3px', textAlign: 'left' } }, t('dcCoachTitle'), h('small', {}, `${t('webDailyToday')} · ${todayLevel}`)),
+        label: h('span', { style: { display: 'grid', gap: '3px', textAlign: 'start' } }, t('dcCoachTitle'), h('small', {}, `${t('webDailyToday')} · ${todayLevel}`)),
         right: h('img', { src: IMG('dailyCup.webp'), alt: '', width: 34, height: 34 }),
         onClick: () => this.close(() => this.openCalendar()),
       }));
       const saved = s.mode !== 'normal' ? s.savedInfo('normal') : null;
       if (saved) {
         rows.push(this.lrow({
-          label: h('span', { style: { display: 'grid', gap: '3px', textAlign: 'left' } }, t('dlgContinueGame'), h('small', {}, `${t(LEVEL_KEYS[saved.difficulty])} · ${clock(saved.elapsed)}`)),
+          label: h('span', { style: { display: 'grid', gap: '3px', textAlign: 'start' } }, t('dlgContinueGame'), h('small', {}, `${t(LEVEL_KEYS[saved.difficulty])} · ${clock(saved.elapsed)}`)),
           right: h('span', { html: glyph('play', { size: 22 }) }),
           onClick: () => this.continueClassic(),
         }));
@@ -1192,7 +1298,7 @@ class App {
 
   openCalendar() {
     const t = this.t;
-    const lang = this.i18n.lang;
+    const lang = this.i18n.intl;
     const dc = this.daily;
     const today = dc.today;
     let shown = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -1300,7 +1406,10 @@ class App {
       const s = this.session;
       if (document.hidden || overlayOpen() || !s.running) return;
       s.tick();
-      this.status.time.textContent = clock(s.elapsed);
+      const text = clock(s.elapsed);
+      const grew = text.length !== this.status.time.textContent.length; // 59:59 → 1:00:00
+      this.status.time.textContent = text;
+      if (grew) this.fitLevel(s.settings);
     }, 1000);
   }
 
@@ -1400,7 +1509,11 @@ async function boot() {
       window.__sudoku?.render();
     }
   });
-  const i18n = await loadStrings(document.documentElement.lang || 'en');
+  // The browser's languages pick the locale, as the phone's do in the app; ?lang=de forces one (testing).
+  const forced = new URLSearchParams(location.search).get('lang');
+  const i18n = await loadStrings(resolveLocale(forced ? [forced] : navigator.languages?.length ? navigator.languages : [navigator.language]));
+  document.documentElement.lang = i18n.lang;
+  document.documentElement.dir = i18n.rtl ? 'rtl' : 'ltr';
   const app = new App({ storage, prefs, i18n });
   app.written = written;
   window.__sudoku = app;

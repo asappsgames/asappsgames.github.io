@@ -18,6 +18,7 @@ const CLOSE_MS = 260;
 const FADE_MS = 90;
 const KNOB = 18; // half the pill it opens from and closes into
 const MIN_FS = 12; // long texts shrink to this before they are cut with "…"
+const TWO_LINE_MIN_FS = 11; // a message on two lines may go this small
 const EASE_OUT = 'cubic-bezier(.22, .9, .3, 1)'; // --ease-out
 const EASE_IN_OUT = 'cubic-bezier(.65, 0, .35, 1)';
 const FULL = 'inset(0px 0px 0px 0px round 999px)';
@@ -247,12 +248,25 @@ export class StatusLane {
     });
   }
 
-  /** Long texts (other languages, small phones) shrink a little, then are cut with "…" (message and action alike). */
+  /**
+   * Long texts (other languages, small phones) shrink a little, then are cut
+   * with "…" (message and action alike). A message first takes two lines,
+   * its action staying whole beside it, so a sentence keeps its end
+   * ("…can't be loaded right now."). Bonus lines stay on one.
+   */
   fit(box) {
     const parts = [...box.querySelectorAll('.lm, .la > span, .lb b')];
     for (let fs = 15; fs >= MIN_FS; fs--) {
       box.style.setProperty('--fs', `${fs}px`);
       if (parts.every((p) => p.scrollWidth <= p.clientWidth + 0.5)) return;
+    }
+    const lm = box.querySelector('.lm');
+    if (!lm) return;
+    box.classList.add('two');
+    for (let fs = MIN_FS + 1; fs >= TWO_LINE_MIN_FS; fs--) {
+      box.style.setProperty('--fs', `${fs}px`);
+      const flat = parts.every((p) => p.scrollWidth <= p.clientWidth + 0.5);
+      if (flat && lm.scrollHeight <= lm.clientHeight + 0.5 && lm.offsetHeight <= box.clientHeight) return;
     }
   }
 
