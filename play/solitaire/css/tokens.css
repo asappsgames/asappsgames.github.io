@@ -1,0 +1,84 @@
+/* Velvet Crown design tokens for the web Solitaire.
+   Source of truth: the app's lib/ui/velvet/velvet_palette.dart, which mixes the
+   velvet steps in OKLab exactly like design/velvet-crown/mockup/vc.css
+   (`color-mix(in oklab, …)`). The velvet follows the table theme (--th);
+   gold, cream text and porcelain cards never change.
+   Free tables on the web: Classic Green #244234 (default) and Midnight #202D46. */
+.sol {
+  --th: #244234;
+  --v1: color-mix(in oklab, var(--th) 80%, white);
+  --v2: var(--th);
+  --v3: color-mix(in oklab, var(--th) 62%, black);
+  --v4: color-mix(in oklab, var(--th) 40%, black);
+  --v5: color-mix(in oklab, var(--th) 24%, black);
+  --well: color-mix(in oklab, var(--th) 30%, black);
+
+  --gold: #D8B25C;
+  --goldHi: #F4E0A8;
+  --goldLo: #9C7330;
+  --ink: #2A1300;          /* text on solid gold */
+  --cream: #F7E8BE;
+  --text: #E9D7B0;
+  --muted: #CDB487;
+  --faint: #A8916A;
+  --flame: #F4A24A;        /* streaks only */
+  --streakText: #F4C27A;
+  --ruby: #B01E3C;         /* red suits, destructive */
+  --rubyText: #F2788C;
+  --onRuby: #FFF1E6;
+  --line: rgba(216, 178, 92, .55);
+  --hair: rgba(216, 178, 92, .18);
+
+  /* surfaces (velvet_palette.dart getters) */
+  --panel: linear-gradient(180deg, color-mix(in oklab, var(--th) 92%, white) 0%, var(--v3) 58%, var(--v4) 100%);
+  --raised: linear-gradient(180deg, color-mix(in oklab, var(--v1) 62%, var(--v3)), var(--v4));
+  --bar: linear-gradient(180deg, var(--v2), var(--v4));
+  --dome: radial-gradient(circle at 50% 30%, var(--v1), var(--v4) 70%);
+  --goldFace: linear-gradient(180deg, #F7E7B8 0%, #E2C06E 38%, #C99A45 70%, #A87C34 100%);
+  --goldFoil: linear-gradient(100deg, #B98A3C 0%, #F4E0A8 18%, #D8B25C 36%, #9C7330 52%, #E9CF8A 70%, #F7E8BE 80%, #B98A3C 100%);
+
+  /* type: Rozha One for names and titles, Figtree for everything else */
+  --title: "Rozha One", "Playfair Display", Georgia, serif;
+  --title-w: 400;
+  --title-lh: 1.08;
+  --font: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* motion (lib/game/utils/constants.dart AppMotion / AppCurves) */
+  --press: 90ms;
+  --flipT: 180ms;
+  --overlayIn: 220ms;
+  --overlayOut: 160ms;
+  --screenT: 350ms;
+  --emph: cubic-bezier(.2, 0, 0, 1);
+  --emphDecel: cubic-bezier(.05, .7, .1, 1);
+  --emphAccel: cubic-bezier(.3, 0, .8, .15);
+
+  color: var(--text);
+  font-family: var(--font);
+}
+.sol[data-table="midnight"] { --th: #202D46; }
+
+/* Other alphabets: the app's faces per language (velvet_type.dart VelvetType.forLanguage), so a
+   word never mixes two fonts. Keyed off <html lang> (set from the game's language), not :lang() on
+   the element, so the parts inside the English site header follow the game too. */
+html:is(:lang(ru), :lang(uk), :lang(el), :lang(vi)) .sol {
+  --title: "Noto Serif Display", "Rozha One", Georgia, serif; --title-w: 900; --title-lh: 1.15;
+  --font: "Manrope", "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+/* Rozha One has no Ț ț (comma below); Figtree covers Romanian */
+html:lang(ro) .sol { --title: "Noto Serif Display", "Rozha One", Georgia, serif; --title-w: 900; --title-lh: 1.15; }
+html:is(:lang(ar), :lang(fa)) .sol {
+  --title: "Amiri", "Rozha One", serif; --title-w: 700; --title-lh: 1.5;
+  --font: "Vazirmatn", "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html:lang(he) .sol {
+  --title: "Frank Ruhl Libre", "Rozha One", serif; --title-w: 900; --title-lh: 1.15;
+  --font: "Heebo", "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+/* no bundled face: the system font, heavy, so titles keep their weight */
+html:is(:lang(ja), :lang(ko), :lang(zh), :lang(th)) .sol {
+  --title: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --title-w: 800; --title-lh: 1.2;
+}
+/* tracking is for Latin, Cyrillic, Greek and Hebrew caps: it cuts the joins in Arabic script and
+   looks broken in Thai and CJK (VelvetType.tracked) */
+html:is(:lang(ar), :lang(fa), :lang(th), :lang(ja), :lang(ko), :lang(zh)) :is(.sol, .sol *) { letter-spacing: 0 !important; }

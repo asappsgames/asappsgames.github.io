@@ -1,0 +1,193 @@
+/* Web Solitaire — the page frame around the game: the slim site bar (phones, tablets), the stage box,
+   the desktop rail (install card + ad space) and the article. The game itself (table, HUD, toolbar, sheets)
+   is drawn by css/table.css and css/kit.css inside #stage; this file only sizes the stage and styles the frame.
+
+   Stage size (the table and the kit fit inside it; read it with container queries — .stage is container "stage"):
+     bar mode (phones, tablets, anything narrower than 1200px or 520px tall or less):
+        width 100%, height = 100svh - 46px (the slim bar). The game owns the first screen; the article starts below it.
+     desk mode (min-width 1200px and min-height 521px): the site header (72px) is shown, the stage is a centred box of
+        height 100svh - 72px and width min(100vw - 300px rail - 150px gap - 48px, 1.6 x height, 1280px),
+        with the rail at its right, a 150px gap between them.
+   Spacing: 4 · 8 · 12 · 16 · 24 · 32. Velvet colours come from tokens.css (.sol); the article uses the site look. */
+
+.solp {
+  --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ease-out: cubic-bezier(.22, .9, .3, 1);
+  --barh: 46px;      /* the slim bar */
+  --headh: 72px;     /* the site header on desktop */
+  --railw: 300px;
+  --raildist: 150px; /* minimum space between the game and the ad */
+  --acc-ink: var(--c-ink);
+  --soft: #4A4560;   /* body copy on white, 8.9:1 */
+}
+.solp *, .solp *::before, .solp *::after { box-sizing: border-box; }
+/* no pull-to-refresh / rubber band while playing; no iOS text inflation in landscape */
+html:has(> body.solp) { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.sbar .gbtn, .sbar .getp, .solp .hgame .gbtn { touch-action: manipulation; }
+.solp [hidden] { display: none !important; }
+
+/* ── site header (desktop) ───────────────────────────────────────── */
+.solp header.site-head { position: relative; z-index: 5; height: var(--headh); padding: 14px 16px 0; }
+.solp header.site-head nav { max-width: 1232px; }
+.nav-links .get { color: #fff; background: linear-gradient(var(--c-ink), #17703F); }
+.nav-links .get:hover { color: #fff !important; background: linear-gradient(#17703F, var(--c-ink)) !important; }
+
+/* ── slim bar: dark velvet, gold hairline (the board mock, 1B / 2B) ─ */
+.sbar {
+  display: none; position: sticky; top: 0; z-index: 20; height: var(--barh); align-items: center; gap: 8px;
+  padding: 0 max(10px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  background: color-mix(in oklab, var(--v5) 94%, transparent);
+  border-bottom: 1px solid rgba(216, 178, 92, .22);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  font-family: var(--font); overflow-x: clip;
+}
+.sbar .brand { display: flex; align-items: center; gap: 8px; flex: none; font: 700 15px/1 var(--font); color: var(--cream); text-decoration: none; white-space: nowrap; }
+.sbar .mark { width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center; color: #fff; font: 800 14px/1 var(--font); background: linear-gradient(135deg, #FF5A45, #FFB23E); flex: none; }
+/* the game chip (kit) fills this; with a chip in it the brand shows the mark only */
+.chip-slot { display: flex; align-items: center; min-width: 0; margin-inline-end: auto; }
+.chip-slot:empty { display: none; }
+.sbar:has(.chip-slot > *) .bname { display: none; }
+.sbar .brand { margin-inline-end: auto; }
+.sbar:has(.chip-slot > *) .brand { margin-inline-end: 0; }
+.sbar .getp {
+  height: 30px; min-width: 0; padding: 0 13px; border-radius: 999px; display: inline-flex; align-items: center; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis;
+  font: 800 13px/1 var(--font); color: var(--goldHi); text-decoration: none; white-space: nowrap;
+  background: linear-gradient(color-mix(in oklab, var(--v1) 62%, var(--v3)), var(--v4));
+  border: 1px solid rgba(244, 224, 168, .8); box-shadow: inset 0 1px 0 rgba(244, 224, 168, .25), 0 3px 8px rgba(0, 0, 0, .35);
+  transition: transform var(--press) var(--ease-out);
+}
+.sbar .gbtn {
+  position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; padding: 0; cursor: pointer; color: var(--goldHi);
+  background: radial-gradient(circle at 50% 30%, var(--v1), var(--v4) 70%); border: 1px solid rgba(216, 178, 92, .75);
+  box-shadow: inset 0 1px 0 rgba(244, 224, 168, .3), 0 4px 9px rgba(0, 0, 0, .5), 0 0 0 3px color-mix(in oklab, var(--v4) 55%, transparent);
+  transition: transform var(--press) var(--ease-out); -webkit-tap-highlight-color: transparent;
+}
+.sbar .gbtn svg { width: 56%; height: 56%; }
+.sbar .gbtn::after { content: ""; position: absolute; inset: -5px; }
+.sbar .getp:active, .sbar .gbtn:active { transform: scale(.96); }
+.sbar a:focus-visible, .sbar button:focus-visible { outline: 2px solid var(--goldHi); outline-offset: 2px; }
+@media (max-width: 360px) { .sbar .brand .bname { display: none; } }
+/* a narrow phone with the game chip: the chip and "Get the app" need the room more than the A mark */
+.sbar .chip-slot { flex: none; }
+@media (max-width: 380px) { .sbar:has(.chip-slot > *) .brand { display: none; } }
+#stage:focus { outline: none; } /* programmatic focus target (screen changes), never shown */
+
+/* ── desktop: the game chip and settings sit in the site header (the slim bar is hidden there) ── */
+.solp .hgame { display: none; align-items: center; gap: 10px; margin-left: 20px; margin-right: auto; font-family: var(--font); } /* physical: the header stays left to right, .hgame may be dir=rtl */
+.solp .hgame .chip-slot { margin-inline-end: 0; }
+.solp .hgame .gbtn {
+  position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; padding: 0; cursor: pointer; color: var(--goldHi);
+  background: radial-gradient(circle at 50% 30%, var(--v1), var(--v4) 70%); border: 1px solid rgba(216, 178, 92, .75);
+  box-shadow: inset 0 1px 0 rgba(244, 224, 168, .3), 0 4px 9px rgba(0, 0, 0, .35);
+  transition: transform var(--press) var(--ease-out); -webkit-tap-highlight-color: transparent;
+}
+.solp .hgame .gbtn svg { width: 56%; height: 56%; }
+.solp .hgame .gbtn:active { transform: scale(.96); }
+.solp .hgame button:focus-visible { outline: 2px solid #145EA7; outline-offset: 2px; }
+
+/* Home covers the stage: the table and its chrome underneath are not shown (and take no focus) */
+.stage[data-screen="home"] > .sol-tbl, .stage[data-screen="home"] > .sol-cards,
+.stage[data-screen="home"] > .sol-air, .stage[data-screen="home"] > .kv-chrome { visibility: hidden; }
+
+/* ── the play area and the stage ─────────────────────────────────── */
+.play { position: relative; display: flex; justify-content: center; justify-content: safe center; align-items: flex-start; overflow-x: clip; background: var(--v5); -webkit-font-smoothing: antialiased; }
+.stage {
+  position: relative; flex: none; width: 100%; height: calc(100vh - var(--barh)); height: calc(100svh - var(--barh));
+  container: stage / size; overflow: clip; background: var(--v5);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+.stage .nojs { margin: 0; padding: 24px; font: 500 16px/1.5 var(--font); color: var(--text); user-select: text; -webkit-user-select: text; }
+.stage .nojs a { color: var(--goldHi); font-weight: 700; }
+.stage[data-error]::before { content: attr(data-error); display: block; max-width: 420px; margin: 40px auto; padding: 0 16px; text-align: center; font: 600 16px/1.5 var(--font); color: var(--text); }
+
+/* ── rail and cards ──────────────────────────────────────────────── */
+.rail { display: none; flex: none; width: var(--railw); margin-inline-start: var(--raildist); gap: 24px; align-content: start; padding-block: 24px; }
+.icard { border-radius: 22px; padding: 16px; font-family: var(--sys); }
+.icard .ihead { display: flex; gap: 12px; align-items: center; }
+.icard .ihead img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
+.icard b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
+.icard small { display: block; font-size: 13.5px; margin-top: 4px; line-height: 1.3; }
+.icard .ibody { display: flex; gap: 14px; align-items: center; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.icard .qrbox { display: grid; gap: 6px; justify-items: center; }
+.icard .qrbox img { width: 124px; height: 124px; border-radius: 10px; background: #fff; padding: 6px; }
+.icard .qrcap { font-size: 13.5px; font-weight: 600; line-height: 1.3; max-width: 130px; }
+.icard .stores { display: grid; gap: 8px; justify-items: start; }
+.badge-as, .badge-gp { height: 40px; width: auto; display: block; }
+.adslot { position: relative; width: min(300px, 100%); height: 600px; padding: 0; }
+.adslot.mob { height: 250px; margin: 0 auto; }
+.promo { width: 100%; height: 100%; display: grid; align-content: start; gap: 16px; padding: 18px; }
+.promo > b { font-size: 16px; }
+.promo .pg { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px; border-radius: 18px; text-decoration: none; transition: transform var(--press) var(--ease-out); }
+.promo .pg:active { transform: scale(.98); }
+.promo .pg img.ic { width: 64px; height: 64px; border-radius: 15px; }
+.promo .pg b { font-size: 16px; }
+.promo .pg small { margin-top: 2px; }
+.promo .lbl { font-size: 12px; text-align: center; margin-top: auto; }
+.adslot.mob .promo { gap: 10px; padding: 14px; }
+.adslot.mob .promo .pg { padding: 10px; grid-template-columns: 52px minmax(0, 1fr); }
+.adslot.mob .promo .pg img.ic { width: 52px; height: 52px; }
+
+/* the rail is velvet (it sits on the table band) */
+.rail .icard {
+  background: var(--panel); border: 1px solid var(--line); color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(244, 224, 168, .18), 0 18px 40px -22px rgba(0, 0, 0, .7);
+}
+.rail .icard b { color: var(--cream); font-family: var(--title); font-weight: var(--title-w); letter-spacing: .01em; }
+.rail .icard small, .rail .icard .qrcap, .rail .promo .lbl { color: var(--muted); }
+.rail .promo .pg { background: var(--well); color: var(--text); border: 1px solid var(--hair); }
+.rail .promo .pg b { font-family: var(--font); font-weight: 800; }
+
+/* below the game: the site look (phones and tablets) */
+.below { max-width: 760px; margin: 0 auto; padding: 22px 16px 8px; display: grid; gap: 22px; font-family: var(--sys); color: var(--ink); }
+.below .icard { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 40px -26px rgba(22, 18, 31, .35); color: var(--ink); }
+.below .icard small, .below .promo .lbl { color: var(--muted); }
+.below .promo .pg { background: var(--bg2); color: var(--ink); }
+.below .adslot.mob { width: 100%; }
+.below .icard.mob-only { min-height: 140px; } /* with the gaps, keeps the ad space ≥150 px below the game */
+
+/* ── article ─────────────────────────────────────────────────────── */
+.prose { font-family: var(--sys); }
+.prose h1 { font-size: clamp(26px, 4.2vw, 36px); font-weight: 800; letter-spacing: -.02em; line-height: 1.12; margin: 8px 0 12px; }
+.prose h2 { font-size: 21px; font-weight: 700; margin: 26px 0 8px; }
+.prose h3 { font-size: 18px; font-weight: 700; margin: 20px 0 6px; color: var(--ink); }
+.prose p, .prose li { font-size: 16px; line-height: 1.6; color: var(--soft); }
+.prose p + p, .prose p + ul, .prose ul + p { margin-top: 12px; }
+.prose li + li { margin-top: 6px; }
+.prose ul { padding-inline-start: 20px; }
+.prose .crumbs { font-size: 14px; color: var(--muted); }
+.prose a { color: var(--acc-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.prose .crumbs a { text-decoration: none; }
+.below :focus-visible, .rail :focus-visible { outline: 3px solid #145EA7; outline-offset: 2px; }
+.rail :focus-visible { outline-color: var(--goldHi); }
+
+/* ── breakpoints ─────────────────────────────────────────────────── */
+@media (max-width: 1199px), (max-height: 520px) {
+  .solp header.site-head { display: none; }
+  .sbar { display: flex; }
+}
+@media (min-width: 1200px) and (min-height: 521px) {
+  .below .mob-only { display: none; }
+  /* the band around the game is the same velvet damask, dimmed: the rail runs taller than the
+     stage, and the cloth carries on under the game instead of a black void */
+  .play {
+    padding-inline: 24px;
+    background-color: var(--v5);
+    background-image:
+      radial-gradient(140% 110% at 50% 10%, transparent 45%, color-mix(in oklab, var(--v5) 55%, transparent)),
+      linear-gradient(color-mix(in oklab, var(--v5) 38%, transparent), color-mix(in oklab, var(--v5) 38%, transparent)),
+      linear-gradient(var(--th), var(--th)),
+      url(../img/table-tile.webp);
+    background-blend-mode: normal, normal, color, normal;
+    background-size: auto, auto, auto, 390px 390px;
+    background-position: 0 0, 0 0, 0 0, center top;
+  }
+  .stage {
+    --stage-h: calc(100svh - var(--headh));
+    width: min(calc(100vw - var(--railw) - var(--raildist) - 48px), calc(var(--stage-h) * 1.6), 1280px);
+    height: var(--stage-h); margin-block: 0; border-radius: 22px 22px 0 0;
+    box-shadow: 0 0 0 1px rgba(216, 178, 92, .35), 0 30px 60px -30px rgba(0, 0, 0, .8);
+  }
+  .rail { display: grid; }
+  .solp .hgame { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) { .sbar .getp, .sbar .gbtn, .promo .pg { transition: none; } }
