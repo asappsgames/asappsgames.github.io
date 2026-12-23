@@ -303,12 +303,12 @@ describe('finished K→A runs', () => {
     assert.equal(Scene.redoMove(g), null);
     assert.equal(Scene.tapCard(g, 0, 0).steps.length, 0);
     assert.equal(Scene.sceneSave(g).value, null, 'a won board clears its save');
-    // the model itself still undoes (the scene never asks): redo of the 8th
-    // run then adds the win bonus a second time — the app's behaviour.
+    // the model itself still undoes (the scene never asks): the score a redo
+    // of the 8th run restores already holds the win bonus.
     assert.equal(g.undo(), true);
     assert.equal(g.isGameWon, false);
     assert.equal(g.redo(), true);
-    assert.equal(g.score, 2 * (100 + 1000) - 100);
+    assert.equal(g.score, 100 + 1000);
   });
 });
 
@@ -651,12 +651,12 @@ const TRACES = [
       ["tick",1,0,0,"d3ce37f8"], ["line",0,0,0,"7c5eb7cf"], ["line",0,0,0,"b72e34be"], ["line",0,0,0,"e2308e1e"],
       ["redo",0,0,0,"e2308e1e"], ["wundo",0,0,0,"eca923a0"], ["follow",0,0,0,"194b294c"], ["wundo",0,0,0,"b6d28bfc"],
       ["follow",0,0,0,"c4c768d9"], ["undo",0,0,0,"c4c768d9"], ["stock",0,0,0,"c4c768d9"], ["stock",0,0,0,"c4c768d9"],
-      ["store",0,0,0,"c4c768d9"], ["wundo",0,0,0,"3a07bdb3"], ["redo",0,0,0,"d2b7b086"], ["wundo",0,0,0,"a8bf7444"],
-      ["uredo",0,0,0,"a8bf7444"], ["autoanim",0,0,0,"c4c768d9"], ["stock",0,0,0,"c4c768d9"], ["undo",0,0,0,"c4c768d9"],
-      ["none",0,0,0,"c4c768d9"], ["wundo",1,0,0,"d2b7b086"], ["redo",0,0,0,"d2b7b086"], ["none",0,0,0,"d2b7b086"],
-      ["wundo",1,0,0,"80aa642b"], ["none",0,0,0,"80aa642b"], ["none",0,0,0,"80aa642b"], ["redo",0,0,0,"80aa642b"],
-      ["hint",0,0,0,"80aa642b"], ["legacy",0,0,0,"ade3b65a"], ["redo",0,0,0,"ade3b65a"], ["tap",null,null,0,"ade3b65a"],
-      ["hint",0,0,0,"ade3b65a"], ["none",0,0,0,"ade3b65a"],
+      ["store",0,0,0,"c4c768d9"], ["wundo",0,0,0,"3a07bdb3"], ["redo",0,0,0,"c4c768d9"], ["wundo",0,0,0,"3a07bdb3"],
+      ["uredo",0,0,0,"3a07bdb3"], ["autoanim",0,0,0,"c4c768d9"], ["stock",0,0,0,"c4c768d9"], ["undo",0,0,0,"c4c768d9"],
+      ["none",0,0,0,"c4c768d9"], ["wundo",1,0,0,"c4c768d9"], ["redo",0,0,0,"c4c768d9"], ["none",0,0,0,"c4c768d9"],
+      ["wundo",1,0,0,"c4c768d9"], ["none",0,0,0,"c4c768d9"], ["none",0,0,0,"c4c768d9"], ["redo",0,0,0,"c4c768d9"],
+      ["hint",0,0,0,"c4c768d9"], ["legacy",0,0,0,"2c2282f4"], ["redo",0,0,0,"2c2282f4"], ["tap",null,null,0,"2c2282f4"],
+      ["hint",0,0,0,"2c2282f4"], ["none",0,0,0,"2c2282f4"],
     ],
   },
   {

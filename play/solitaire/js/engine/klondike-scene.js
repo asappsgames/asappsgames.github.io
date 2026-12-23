@@ -144,6 +144,8 @@ export function canDropSequence(sequence, destination) {
   if (sequence.sourcePile.topCard !== cards[cards.length - 1]) return false;
   switch (destination.type) {
     case PileType.foundation:
+      // a card already home doesn't move to another foundation
+      return sequence.sourcePile.type !== PileType.foundation && destination.canAcceptCards(cards);
     case PileType.tableau:
       return destination.canAcceptCards(cards);
     default:
@@ -958,6 +960,7 @@ export function moveFailureReason(state, sequence, destination = null) {
   if (destination != null) {
     if (destination.type === PileType.foundation) {
       if (cards.length > 1) return 'foundationSingleOnly';
+      if (sequence.sourcePile.type === PileType.foundation) return 'noValidDestination';
       if (destination.isEmpty && cards[0].rank !== 0) return 'foundationNeedsAce';
       if (destination.isNotEmpty) {
         if (cards[0].suit !== destination.topCard.suit) return 'foundationWrongSuit';

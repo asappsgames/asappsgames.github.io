@@ -960,10 +960,11 @@ export class SpiderGameState {
 
   // --- Win Condition ---
 
-  _checkWinCondition() {
+  /** awardBonus is false on a redo: the score it restores already holds the bonus. */
+  _checkWinCondition({ awardBonus = true } = {}) {
     if (this.completedSequences >= 8) {
       this.isGameWon = true;
-      this.score += 1000; // Win bonus
+      if (awardBonus) this.score += 1000; // Win bonus
     }
   }
 
@@ -1148,7 +1149,7 @@ export class SpiderGameState {
       if (redoMove.revealedCard && redoMove.fromPile.isNotEmpty) {
         redoMove.fromPile.topCard.isFlipped = true;
       }
-      this._checkWinCondition();
+      this._checkWinCondition({ awardBonus: false });
     } else {
       const cardsToMove = [];
       for (let i = 0; i < redoMove.cards.length; i++) {

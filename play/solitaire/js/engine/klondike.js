@@ -6,13 +6,12 @@
  * (SolitaireGameState, Hint, GameMove). Same names, same rules, same order of
  * operations — including the app's quirks, which are deliberate here because
  * the web game must behave exactly like the app:
- *  - a single card moved onto the tableau scores +5 (moveCard), a run of two
- *    or more scores nothing (performSequenceMove / moveCards), and moveCards
- *    onto a foundation scores nothing either;
- *  - undo and redo both count as a move (moves++), and redoing the winning
- *    move adds the +1000 win bonus again;
- *  - tapping a lone ace on a foundation moves it to the next empty
- *    foundation (+10);
+ *  - moving cards back and forth never gains points: waste to column is +5,
+ *    column to column nothing, and a card that leaves a foundation gives
+ *    back its 10 (and the suit's 50, if it was complete). moveCards onto a
+ *    foundation scores nothing;
+ *  - undo and redo both count as a move (moves++);
+ *  - a card already on a foundation never moves to another foundation;
  *  - autoCompleteGame() (the "skip") records no history and always ends
  *    with isGameWon = true;
  *  - a GameMove holds the LIVE card objects, so a saved history records each
@@ -567,10 +566,10 @@ export class SolitaireGameState {
     return true;
   }
 
-  /** Foundations (single cards only), then tableau columns, in pile order. */
+  /** Foundations (single cards not already on one), then tableau columns, in pile order. */
   getPossibleMovesForSequence(sequence) {
     const possibleMoves = [];
-    if (sequence.isSingleCard) {
+    if (sequence.isSingleCard && sequence.sourcePile.type !== PileType.foundation) {
       for (const foundation of this.foundationPiles) {
         if (foundation.canAcceptCard(sequence.firstCard)) possibleMoves.push(foundation);
       }
@@ -582,13 +581,13 @@ export class SolitaireGameState {
   }
 
   /**
-   * Tap-to-move target: the first foundation that takes a single card; else
+   * Tap-to-move target: the first foundation that takes a single card (not one already home); else
    * for a King the first empty legal column; else the first legal column.
    */
   getBestMoveForSequence(sequence) {
     const possibleMoves = this.getPossibleMovesForSequence(sequence);
     if (possibleMoves.length === 0) return null;
-    if (sequence.isSingleCard) {
+    if (sequence.isSingleCard && sequence.sourcePile.type !== PileType.foundation) {
       for (const foundation of this.foundationPiles) {
         if (foundation.canAcceptCard(sequence.firstCard)) return foundation;
       }
@@ -713,6 +712,9 @@ export class SolitaireGameState {
     if (fromPile.isEmpty) return false;
     const card = fromPile.topCard;
     if (card == null || !card.isFlipped) return false;
+    // A lone Ace fits every empty foundation, but swapping one for another
+    // changes nothing on the board, so it isn't a move.
+    if (fromPile.type === PileType.foundation && toPile.type === PileType.foundation) return false;
     if (!toPile.canAcceptCard(card)) return false;
     let willFlipCard = false;
     if (fromPile.type === PileType.tableau && fromPile.cards.length > 1) {
@@ -786,6 +788,10 @@ export class SolitaireGameState {
     }
   }
 
+  /**
+   * Whatever a move can earn twice, the way back takes off again. (Waste to
+   * column and turning a card over can't be repeated, so those keep their +5.)
+   */
   _updateScore(card, fromPile, toPile) {
     if (toPile.type === PileType.foundation) {
       this.score += 10;
@@ -793,9 +799,10 @@ export class SolitaireGameState {
     } else if (toPile.type === PileType.tableau) {
       if (fromPile.type === PileType.foundation) {
         this.score -= 10;
+        if (fromPile.length === 12) this.score -= 50; // The suit is no longer done
         this._lastMoveWasFromFoundation = true;
       } else {
-        this.score += 5;
+        if (fromPile.type === PileType.waste) this.score += 5; // Column to column earns nothing
         this._lastMoveWasFromFoundation = false;
       }
     } else {
@@ -840,12 +847,13 @@ export class SolitaireGameState {
     return moved;
   }
 
-  _checkWinCondition() {
+  /** awardBonus is false on a redo: the score it restores already holds the bonus. */
+  _checkWinCondition({ awardBonus = true } = {}) {
     for (const pile of this.foundationPiles) {
       if (pile.length !== 13) return;
     }
     this.isGameWon = true;
-    this.score += 1000;
+    if (awardBonus) this.score += 1000;
     this._lastMoveWasFromFoundation = false;
   }
 
@@ -986,7 +994,7 @@ export class SolitaireGameState {
 
   get canRedo() { return this.redoHistory.length !== 0; }
 
-  /** Redo the last undone move (counts as a move; re-applies the win bonus). */
+  /** Redo the last undone move (counts as a move). */
   redo() {
     if (!this.canRedo) return false;
     if (this._isAnimating) return false;
@@ -1034,7 +1042,7 @@ export class SolitaireGameState {
       // Re-reveal without the +5 (the restored score already has it).
       if (redoMove.wasCardFlipped && redoMove.fromPile.isNotEmpty) redoMove.fromPile.topCard.isFlipped = true;
     }
-    this._checkWinCondition();
+    this._checkWinCondition({ awardBonus: false });
     return true;
   }
 

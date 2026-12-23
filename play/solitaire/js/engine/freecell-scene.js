@@ -73,6 +73,8 @@ export function tapCard(state, card) {
  */
 export function canAcceptSequence(state, sequence, pile) {
   if (sequence.cards.length === 0 || sequence.sourcePile === pile) return false;
+  // a card already home doesn't move to another foundation
+  if (pile.type === PileType.foundation && sequence.sourcePile.type === PileType.foundation) return false;
   if (!pile.canAcceptCards(sequence.cards)) return false;
   if (sequence.cards.length === 1) return true;
   const toEmpty = pile.type === PileType.tableau && pile.isEmpty;
@@ -139,10 +141,12 @@ export function dropSequence(state, sequence, dest) {
 /**
  * _handleDragMissed's toast after the flick and the magnet found nothing:
  * released over a pile whose own shape test takes the run, the reason is
- * the supermove limit (or whatever the model says). Null: no toast.
+ * the supermove limit (or whatever the model says). Null: no toast (nor for
+ * an Ace let go over another foundation: that is no move).
  */
 export function missedDropFailure(state, sequence, overPile) {
   if (overPile == null || !overPile.canAcceptCards(sequence.cards)) return null;
+  if (overPile.type === PileType.foundation && sequence.sourcePile.type === PileType.foundation) return null;
   return state.getMoveFailureReason(sequence, { destination: overPile });
 }
 

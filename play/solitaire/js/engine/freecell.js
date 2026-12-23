@@ -595,6 +595,9 @@ export class FreeCellGameState {
 
     const card = fromPile.topCard;
     if (card == null || !card.isFlipped) return false;
+    // A lone Ace fits every empty foundation, but swapping one for another
+    // changes nothing on the board, so it isn't a move.
+    if (fromPile.type === PileType.foundation && toPile.type === PileType.foundation) return false;
     if (!toPile.canAcceptCard(card)) return false;
 
     this.moveHistory.push(new FreeCellMove({
@@ -674,7 +677,8 @@ export class FreeCellGameState {
   /** Unused by the app's FreeCell scene. */
   getPossibleMovesForSequence(sequence) {
     const moves = [];
-    if (sequence.isSingleCard) {
+    // (a card already home stays put: see moveCard)
+    if (sequence.isSingleCard && sequence.sourcePile.type !== PileType.foundation) {
       for (const f of this.foundationPiles) {
         if (f.canAcceptCard(sequence.firstCard)) moves.push(f);
       }
@@ -696,13 +700,13 @@ export class FreeCellGameState {
   }
 
   /**
-   * Where a tap sends a run: a foundation (single cards), else a non-empty
+   * Where a tap sends a run: a foundation (single cards not already on one), else a non-empty
    * column it builds on, else a free cell (single cards not already in one),
    * else an empty column.
    * @returns {CardPile|null}
    */
   getBestMoveForSequence(sequence) {
-    if (sequence.isSingleCard) {
+    if (sequence.isSingleCard && sequence.sourcePile.type !== PileType.foundation) {
       for (const f of this.foundationPiles) {
         if (f.canAcceptCard(sequence.firstCard)) return f;
       }
@@ -735,21 +739,21 @@ export class FreeCellGameState {
 
   // --- Scoring ---
 
+  /**
+   * Moving cards back and forth must never gain points, so only the
+   * foundations score, and a card that leaves one gives back what it earned.
+   * Every win is therefore the same: 52 × 10 + 4 × 50 + 1000 = 1720.
+   */
   _updateScore(card, fromPile, toPile) {
     if (toPile.type === PileType.foundation) {
       this.score += 10;
       this._lastMoveWasFromFoundation = false;
       if (toPile.length === 13) this.score += 50; // Foundation completion bonus
-    } else if (toPile.type === PileType.tableau) {
-      if (fromPile.type === PileType.foundation) {
-        this.score -= 10;
-        this._lastMoveWasFromFoundation = true;
-      } else if (fromPile.type === PileType.freeCell) {
-        this.score += 5; // Bonus for freeing a cell
-        this._lastMoveWasFromFoundation = false;
-      } else {
-        this._lastMoveWasFromFoundation = false;
-      }
+    } else if (fromPile.type === PileType.foundation) {
+      // To a column or a free cell alike
+      this.score -= 10;
+      if (fromPile.length === 12) this.score -= 50; // The suit is no longer done
+      this._lastMoveWasFromFoundation = true;
     } else {
       this._lastMoveWasFromFoundation = false;
     }
@@ -757,12 +761,13 @@ export class FreeCellGameState {
 
   // --- Win Condition ---
 
-  _checkWinCondition() {
+  /** awardBonus is false on a redo: the score it restores already holds the bonus. */
+  _checkWinCondition({ awardBonus = true } = {}) {
     for (const pile of this.foundationPiles) {
       if (pile.length !== 13) return;
     }
     this.isGameWon = true;
-    this.score += 1000;
+    if (awardBonus) this.score += 1000;
     this._lastMoveWasFromFoundation = false;
   }
 
@@ -904,7 +909,7 @@ export class FreeCellGameState {
     return true;
   }
 
-  /** Redo counts as a move and re-runs the win check (a redone win adds +1000 again). */
+  /** Redo counts as a move and re-runs the win check. */
   redo() {
     if (!this.canRedo) return false;
     if (this._isAnimating) return false;
@@ -928,7 +933,7 @@ export class FreeCellGameState {
     }
     redoMove.toPile.addCards(cardsToMove);
 
-    this._checkWinCondition();
+    this._checkWinCondition({ awardBonus: false });
     return true;
   }
 
