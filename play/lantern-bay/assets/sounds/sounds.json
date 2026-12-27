@@ -1,0 +1,224 @@
+{
+ "deep": {
+  "loop": 19.99819,
+  "set": "deep"
+ },
+ "deep-lens": {
+  "set": "deep"
+ },
+ "deep-bloom": {
+  "set": "deep"
+ },
+ "deep-bubbles": {
+  "set": "deep"
+ },
+ "deep-sand": {
+  "set": "deep"
+ },
+ "deep-turtle": {
+  "set": "deep"
+ },
+ "deep-glide": {
+  "set": "deep"
+ },
+ "deep-current": {
+  "loop": 14.00181,
+  "set": "deep-night"
+ },
+ "deep-hatch": {
+  "set": "deep-night"
+ },
+ "deep-little": {
+  "set": "deep-night"
+ },
+ "music-deep": {
+  "loop": 60.95283,
+  "set": "deep"
+ },
+ "frost": {
+  "loop": 19.39955,
+  "set": "sound"
+ },
+ "pane": {
+  "set": "sound"
+ },
+ "refuse": {
+  "set": "sound"
+ },
+ "aurora": {
+  "set": "sound"
+ },
+ "pillar": {
+  "set": "sound"
+ },
+ "blizzard": {
+  "loop": 14.00181,
+  "set": "sound-night"
+ },
+ "hush": {
+  "set": "sound-night"
+ },
+ "great-bear": {
+  "set": "sound-night"
+ },
+ "seal": {
+  "set": "sound"
+ },
+ "dusk": {
+  "loop": 23.39546,
+  "set": "lagoon"
+ },
+ "push": {
+  "set": "lagoon"
+ },
+ "glide": {
+  "loop": 5.39637,
+  "set": "lagoon"
+ },
+ "dock": {
+  "set": "lagoon"
+ },
+ "bloom": {
+  "set": "lagoon"
+ },
+ "wave": {
+  "set": "lagoon"
+ },
+ "great": {
+  "set": "lagoon"
+ },
+ "koi": {
+  "set": "lagoon"
+ },
+ "king": {
+  "set": "lagoon-night"
+ },
+ "music-lagoon": {
+  "loop": 58.18413,
+  "set": "lagoon"
+ },
+ "morning": {
+  "loop": 23.99909,
+  "set": "sky"
+ },
+ "belt": {
+  "set": "sky"
+ },
+ "fill": {
+  "set": "sky"
+ },
+ "gust": {
+  "set": "sky"
+ },
+ "whirr": {
+  "set": "sky"
+ },
+ "open": {
+  "set": "sky"
+ },
+ "horn": {
+  "set": "sky"
+ },
+ "birds": {
+  "set": "sky"
+ },
+ "music-sky": {
+  "loop": 56.84218,
+  "set": "sky"
+ },
+ "harbour": {
+  "loop": 19.39955
+ },
+ "ratchet": {},
+ "hum": {
+  "loop": 9.39728
+ },
+ "prism": {},
+ "lamp": {},
+ "window": {},
+ "lanterns": {},
+ "surface": {},
+ "whale": {},
+ "swell": {},
+ "music": {
+  "loop": 51.66757
+ },
+ "rise": {},
+ "hint": {},
+ "ember": {
+  "loop": 17.99773,
+  "set": "isle"
+ },
+ "gate-open": {
+  "set": "isle"
+ },
+ "gate-shut": {
+  "set": "isle"
+ },
+ "vent": {
+  "set": "isle"
+ },
+ "glass": {
+  "set": "isle"
+ },
+ "rumble": {
+  "set": "isle"
+ },
+ "blow": {
+  "set": "isle"
+ },
+ "bubble": {
+  "set": "isle"
+ },
+ "music-isle": {
+  "loop": 50.91066,
+  "set": "isle"
+ },
+ "hotwind": {
+  "loop": 14.00181,
+  "set": "isle-night"
+ },
+ "static": {
+  "set": "isle-night"
+ },
+ "drizzle": {
+  "loop": 12.00136,
+  "set": "isle-night"
+ },
+ "glaze": {
+  "set": "isle-night"
+ },
+ "gale": {
+  "loop": 13.39819,
+  "set": "harbour-night"
+ },
+ "thunder": {
+  "set": "harbour-night"
+ },
+ "grotto": {
+  "loop": 19.39955,
+  "set": "grotto"
+ },
+ "shell-song": {
+  "set": "grotto"
+ },
+ "shell-pass": {
+  "set": "grotto"
+ },
+ "drip": {
+  "set": "grotto"
+ },
+ "glow-wave": {
+  "set": "grotto"
+ },
+ "below": {
+  "set": "grotto"
+ },
+ "bats": {
+  "set": "grotto"
+ },
+ "music-grotto": {
+  "loop": 60.95283,
+  "set": "grotto"
+ }
+}

@@ -1,0 +1,348 @@
+{
+ "bridge-bed": {
+  "loop": 8.39955,
+  "set": "r1b"
+ },
+ "bridge-ropes": {
+  "loop": 3.99841,
+  "set": "r1b"
+ },
+ "fields-bed": {
+  "loop": 8.99819,
+  "set": "r1b"
+ },
+ "fields-birds": {
+  "set": "r1b"
+ },
+ "music-r1b": {
+  "loop": 62.95329,
+  "set": "r1b"
+ },
+ "music-canyon": {
+  "loop": 60,
+  "set": "r2"
+ },
+ "canyon-bed": {
+  "loop": 8.39955,
+  "set": "r2"
+ },
+ "canyon-train": {
+  "loop": 6,
+  "set": "r2"
+ },
+ "canyon-storm": {
+  "loop": 6.39909,
+  "set": "r2"
+ },
+ "canyon-sand": {
+  "loop": 2.62317,
+  "set": "r2"
+ },
+ "canyon-echo": {
+  "loop": 5.00227,
+  "set": "r2"
+ },
+ "canyon-gallery": {
+  "loop": 2.9988,
+  "set": "r2"
+ },
+ "canyon-devil": {
+  "loop": 3.99841,
+  "set": "r2"
+ },
+ "canyon-drift": {
+  "set": "r2"
+ },
+ "canyon-whistle": {
+  "set": "r2"
+ },
+ "canyon-planks": {
+  "set": "r2"
+ },
+ "canyon-eagle": {
+  "set": "r2"
+ },
+ "canyon-deck": {
+  "loop": 3.99841,
+  "set": "r2b"
+ },
+ "pass-bed": {
+  "loop": 7.39683,
+  "set": "r3"
+ },
+ "pass-fall": {
+  "loop": 5.39637,
+  "set": "r3"
+ },
+ "pass-snow": {
+  "loop": 3.49592,
+  "set": "r3"
+ },
+ "pass-gallery": {
+  "loop": 2.9988,
+  "set": "r3"
+ },
+ "pass-avalanche": {
+  "loop": 6.99773,
+  "set": "r3"
+ },
+ "pass-crack": {
+  "set": "r3"
+ },
+ "pass-burst": {
+  "set": "r3"
+ },
+ "pass-powder": {
+  "set": "r3"
+ },
+ "pass-chimes": {
+  "set": "r3"
+ },
+ "pass-cranes": {
+  "set": "r3"
+ },
+ "music-r3": {
+  "loop": 60,
+  "set": "r3"
+ },
+ "storm-bed": {
+  "loop": 8.39955,
+  "set": "r4"
+ },
+ "storm-wind": {
+  "loop": 7.39683,
+  "set": "r4"
+ },
+ "storm-planks": {
+  "loop": 2.9988,
+  "set": "r4"
+ },
+ "storm-tube": {
+  "loop": 3.49592,
+  "set": "r4"
+ },
+ "storm-thunder": {
+  "set": "r4"
+ },
+ "storm-rumble": {
+  "set": "r4"
+ },
+ "storm-breaker": {
+  "set": "r4"
+ },
+ "storm-swell": {
+  "set": "r4"
+ },
+ "storm-horn": {
+  "set": "r4"
+ },
+ "storm-gulls": {
+  "set": "r4"
+ },
+ "music-r4": {
+  "loop": 69.67302,
+  "set": "r4"
+ },
+ "spout-roar": {
+  "loop": 5.00227,
+  "set": "r4b"
+ },
+ "spout-through": {
+  "set": "r4b"
+ },
+ "bridge-torn": {
+  "set": "r4b"
+ },
+ "fleet-bells": {
+  "set": "r4b"
+ },
+ "pier-bed": {
+  "loop": 8.99819,
+  "set": "r4b"
+ },
+ "music-r4b": {
+  "loop": 79.99955,
+  "set": "r4b"
+ },
+ "lake-bed": {
+  "loop": 8.99819,
+  "set": "r5"
+ },
+ "lake-ice": {
+  "set": "r5"
+ },
+ "lake-cave": {
+  "loop": 6,
+  "set": "r5"
+ },
+ "lake-crack": {
+  "set": "r5"
+ },
+ "lake-break": {
+  "loop": 5.00227,
+  "set": "r5"
+ },
+ "lake-lights": {
+  "set": "r5"
+ },
+ "lake-deer": {
+  "loop": 5.00227,
+  "set": "r5"
+ },
+ "lake-slip": {
+  "set": "r5"
+ },
+ "music-r5": {
+  "loop": 66.2059,
+  "set": "r5"
+ },
+ "fire-bed": {
+  "loop": 8.99819,
+  "set": "r6"
+ },
+ "fire-lava": {
+  "loop": 6.99773,
+  "set": "r6"
+ },
+ "fire-tube": {
+  "loop": 5.00227,
+  "set": "r6"
+ },
+ "fire-crust": {
+  "loop": 3.99841,
+  "set": "r6"
+ },
+ "fire-bomb": {
+  "set": "r6"
+ },
+ "fire-hiss": {
+  "set": "r6"
+ },
+ "fire-geyser": {
+  "set": "r6"
+ },
+ "fire-erupt": {
+  "set": "r6"
+ },
+ "music-r6": {
+  "loop": 83.81088,
+  "set": "r6"
+ },
+ "music-r7": {
+  "loop": 68.57052,
+  "set": "r7"
+ },
+ "r7-bed": {
+  "loop": 8.99819,
+  "set": "r7"
+ },
+ "r7-cobble": {
+  "loop": 3.99841,
+  "set": "r7"
+ },
+ "r7-walls": {
+  "loop": 3.99841,
+  "set": "r7"
+ },
+ "r7-stairs": {
+  "loop": 2.9988,
+  "set": "r7"
+ },
+ "r7-bell": {
+  "set": "r7"
+ },
+ "r7-doves": {
+  "set": "r7"
+ },
+ "r7-splash": {
+  "set": "r7"
+ },
+ "r7-gulls": {
+  "set": "r7"
+ },
+ "town-tiles": {
+  "loop": 3.99841,
+  "set": "r7b"
+ },
+ "town-feast": {
+  "loop": 12.00136,
+  "set": "r7b"
+ },
+ "jungle-bed": {
+  "loop": 8.00045,
+  "set": "r8"
+ },
+ "jungle-dawn": {
+  "loop": 8.00045,
+  "set": "r8"
+ },
+ "jungle-fire": {
+  "loop": 6,
+  "set": "r8"
+ },
+ "jungle-planks": {
+  "loop": 3.99841,
+  "set": "r8"
+ },
+ "jungle-trunk": {
+  "loop": 2.9988,
+  "set": "r8"
+ },
+ "jungle-fall": {
+  "loop": 5.39637,
+  "set": "r8"
+ },
+ "jungle-ford": {
+  "set": "r8"
+ },
+ "jungle-macaws": {
+  "set": "r8"
+ },
+ "jungle-crack": {
+  "set": "r8"
+ },
+ "jungle-out": {
+  "set": "r8"
+ },
+ "music-r8": {
+  "loop": 65.08345,
+  "set": "r8"
+ },
+ "volt": {
+  "loop": 3.99841,
+  "set": "volt"
+ },
+ "engine": {
+  "loop": 3.49592
+ },
+ "rival": {
+  "loop": 3.49592
+ },
+ "wind": {
+  "loop": 5.39637
+ },
+ "rain": {
+  "loop": 5.39637
+ },
+ "skid": {
+  "loop": 2.62317
+ },
+ "scrape": {
+  "loop": 1.74546
+ },
+ "burn": {
+  "loop": 2.62317
+ },
+ "nitro": {},
+ "pass": {},
+ "splash": {},
+ "bump": {},
+ "land": {},
+ "pop": {},
+ "beep": {},
+ "go": {},
+ "finish": {},
+ "music": {
+  "loop": 79.39592
+ }
+}

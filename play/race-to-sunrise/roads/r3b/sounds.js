@@ -1,0 +1,7 @@
+// The sounds only the way down has, and its music (set 'r3b'); the rest is set 'r3'. When each one plays: alive in ../r3b.js.
+export const R3B_SOUNDS = {
+  'pass-lanterns': { set: 'r3b', seconds: 5, prompt: 'Hundreds of paper sky lanterns are let go at the same moment in a mountain village at night: a soft wide flutter of thin paper and small flames rising past the listener, then drifting upwards and away, wonder, no voices, no fireworks, no music' },
+  'pass-bell': { set: 'r3b', seconds: 6, prompt: 'One stroke of a very large old bronze temple bell in the mountains at dawn, deep and round, long slow beating decay, some distance away, open air, no music' },
+  'pass-fields': { set: 'r3b', seconds: 8, loop: true, prompt: 'Flooded rice terraces at sunrise heard from a fast open car: many small frogs, water trickling from field to field, a few distant birds, soft warm wind, steady, seamless loop, no engine, no voices, no music' },
+  'music-r3b': { set: 'r3b', seconds: 64, loop: true, music: true, prompt: 'instrumental driving electronic music at 116 BPM for a night race down a snowy mountain pass into the sunrise: starts high and icy with glassy bells and a lonely wooden flute over a pulsing deep bass, tight modern drums with low frame drums enter, plucked koto-like strings run downhill in quick falling figures, a warm wide middle part with soft pads like floating lanterns, then a bright, golden, joyful major-key finale; polished, cinematic, no vocals' },
+};

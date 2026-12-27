@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://asappsgames.com/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image><image:loc>https://asappsgames.com/Images/color-blocks/screenshot1.png</image:loc></image:image>
@@ -25,6 +25,27 @@
     <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://asappsgames.com/play/lantern-bay/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://asappsgames.com/play/lantern-bay/assets/og.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://asappsgames.com/play/canyon-sniper/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://asappsgames.com/play/canyon-sniper/assets/og.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://asappsgames.com/play/race-to-sunrise/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://asappsgames.com/play/race-to-sunrise/assets/og.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://asappsgames.com/color-blocks/</loc>

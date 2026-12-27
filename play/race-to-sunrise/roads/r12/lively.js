@@ -1,0 +1,93 @@
+// What moves by itself: sails, the mill wheel, heads that turn after the car, glasses that are lifted one after the other as we pass, the flock that parts, the dog, geese, and the harvesters that swim through the wheat and leap over the road.
+// A body's own part (base.py: part) has 128 or 256 added to its material number. JOINT says for every kind how its parts move; one program does all of it.
+import * as THREE from 'three';
+import * as SH from '../../shaders.js';
+import { V3, TAU, clamp, damp, lerp, sstep, rng } from '../../util.js';
+import { PROP } from './look.js';
+import { AT, sailAt, told } from './shape.js';
+import { floorAt } from './land.js';
+
+/* uJoint: 1 head (1) looks after the car, arm (2) lifts; 2 the whole body rolls about the axis of the road, 3 about the axis across it (angle = seed); 4 dog; 5 goose; 6 mole; 7 scarecrow; 8 owl; 9 stork; 10 harvester (pitch = seed); 11 it sleeps and breathes; 12 a tall tree in the wind (uGale: x, z of the push, metres at its top); 13 spins about its upright axis (angle = seed) */
+const HEAD = 'uniform int uJoint; uniform vec3 uPivot[2]; uniform float uCarS; uniform vec3 uCarAtW; uniform vec2 uGale;\nvec2 turn2(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }\n';
+const BODY = /* glsl */`vec3 p = position, n = normal; float own = floor(aMat / 128. + .002), matNo = aMat - own * 128., ahead = iD.x - uCarS, cy = cos(iA.w), sy = sin(iA.w);
+  if (uJoint == 2) { p.xy = turn2(p.xy, iC.a); n.xy = turn2(n.xy, iC.a); } else if (uJoint == 3) { p.yz = turn2(p.yz, iC.a); n.yz = turn2(n.yz, iC.a); }
+  else if (uJoint == 10) { float k = smoothstep(3., 17., p.z), w = sin(uTime * 3.1 + iD.x * .05); p.y += k * k * w * 2.1; p.y -= smoothstep(-4., -13., p.z) * w * .25; p.yz = turn2(p.yz, iC.a); n.yz = turn2(n.yz, iC.a); }
+  else if (uJoint == 11) { float br = sin(uTime * 1.15 + iD.x * .7), k = smoothstep(-13., 2., p.z) * smoothstep(16., 6., p.z); p.xy *= 1. + .030 * br * k; p.y *= .94; }
+  else if (uJoint == 12) { float k = clamp(p.y / 24., 0., 1.4); vec2 g = vec2(cy * uGale.x + sy * uGale.y, -sy * uGale.x + cy * uGale.y); float fl = .72 + .28 * sin(uTime * 3.1 + iC.a * 40. + p.y * .25) + .10 * sin(uTime * 7.3 + iC.a * 91. + p.y); p.xz += g * k * k * fl / iB.xz; p.y -= dot(g, g) * k * k * .020; }
+  else if (uJoint == 13) { p.xz = turn2(p.xz, iC.a); n.xz = turn2(n.xz, iC.a); }
+  else if (own > .5) { vec3 o = own < 1.5 ? uPivot[0] : uPivot[1]; p -= o; float near_ = smoothstep(80., 45., ahead) * smoothstep(-40., -22., ahead);
+    if (own < 1.5 && (uJoint == 1 || uJoint == 7 || uJoint == 8)) { vec2 to = uCarAtW.xz - iA.xz; vec2 q = vec2(cy * to.x + sy * to.y, -sy * to.x + cy * to.y); float a = atan(-q.y, -q.x), most = uJoint == 1 ? 1.25 : 3.1; a = clamp(a, -most, most) * near_; p.xz = turn2(p.xz, a); n.xz = turn2(n.xz, a); if (uJoint == 1) p.y += .03 * near_ * abs(sin(uTime * 7. + iC.a * 30.)); }
+    else if (uJoint == 1) { float a = (smoothstep(52., 30., ahead) * smoothstep(-34., -14., ahead)) * 1.45 + .10 * sin(uTime * 1.3 + iC.a * 40.); p.xy = turn2(p.xy, -a); n.xy = turn2(n.xy, -a); }
+    else if (uJoint == 4) { float a = own < 1.5 ? sin(uTime * 26.) * .85 * sign(aKey.y) : sin(uTime * 17.) * .5; if (own < 1.5) p.yz = turn2(p.yz, a); else p.xz = turn2(p.xz, a); }
+    else if (uJoint == 5) { float a = sin(uTime * 6.5 + iC.a * 30.), k = abs(aKey.x); p.y += k * (a * .75 + .1) - k * k * .25 * cos(uTime * 6.5 + iC.a * 30.); }
+    else if (uJoint == 6) p.y += -.55 + .55 * smoothstep(70., 48., ahead) * smoothstep(5., 14., ahead) + .02 * sin(uTime * 5. + iC.a * 30.);
+    else if (uJoint == 7) p.y += .55 * smoothstep(46., 26., ahead) * smoothstep(-30., -8., ahead);
+    else if (uJoint == 9) { float a = -1.5 * smoothstep(60., 38., ahead) * smoothstep(-30., -10., ahead); a += .10 * sin(uTime * 38.) * step(a, -.6); p.xy = turn2(p.xy, a); n.xy = turn2(n.xy, a); }
+    p += o; }
+  p *= iB.xyz; n = normalize(n / iB.xyz + 1e-5); float c = cy, s = sy;`;
+/** The corner program of the game's models, with joints. */
+const vs = () => { let t = SH.PROP_VS; for (const [a, b] of [['vec3 p = position * iB.xyz, n = normalize(normal / iB.xyz + 1e-5); float c = cos(iA.w), s = sin(iA.w);', BODY], ['vM = aMat;', 'vM = matNo;'], ['vSeed = iC.a;', 'vSeed = uJoint == 2 || uJoint == 3 || uJoint == 10 || uJoint == 13 ? .1 : iC.a;'], ['void main() {', HEAD + 'void main() {']]) { if (!t.includes(a)) throw new Error('r12/lively.js: PROP_VS has changed: ' + a.slice(0, 40)); t = t.replace(a, b); } return t; };
+/** kind: [joint, pivot of part 1, pivot of part 2 (x right, y up, z back), draw distance, mirrored how far, from which distance the simple body (times Q.close), only its outer side is drawn]. */
+export const JOINT = {
+  houseA: [0, [0, 0, 0], [0, 0, 0], 620, 90, 66, true], houseB: [0, [0, 0, 0], [0, 0, 0], 620, 90, 66, true], houseC: [0, [0, 0, 0], [0, 0, 0], 620, 90, 66, true],
+  pergola: [0, [0, 0, 0], [0, 0, 0], 420, 130, 84], garland: [0, [0, 0, 0], [0, 0, 0], 420, 130, 84], hops: [0, [0, 0, 0], [0, 0, 0], 420, 130, 76], tree: [0, [0, 0, 0], [0, 0, 0], 420, 110, 84], willow: [0, [0, 0, 0], [0, 0, 0], 460, 200, 100], hedgegate: [0, [0, 0, 0], [0, 0, 0], 700, 260], gores: [0, [0, 0, 0], [0, 0, 0], 460, 260], crown: [0, [0, 0, 0], [0, 0, 0], 640, 240], fountain: [0, [0, 0, 0], [0, 0, 0], 320, 100], haystack: [0, [0, 0, 0], [0, 0, 0], 420, 60], nestpole: [0, [0, 0, 0], [0, 0, 0], 360, 100],
+  table: [0, [0, 0, 0], [0, 0, 0], 210, 60, 60, true], sails: [2, [0, 0, 0], [0, 0, 0], 1500, 400], mwheel: [3, [0, 0, 0], [0, 0, 0], 420, 200], guest: [1, [0, 1.32, 0], [0, 0.92, -0.27], 210, 40, 68], cook: [1, [0, 1.48, 0], [0, 1.08, -0.27], 200, 40, 68], picker: [1, [0, 1.48, 0], [0, 1.08, -0.27], 200, 40, 68], vine: [0, [0, 0, 0], [0, 0, 0], 235, 40, 44], sunflower: [1, [-0.34, 4.98, 0], [0, 0, 0], 300, 60, 80], cock: [9, [1.28, 0.9, 0], [0, 0, 0], 1500, 200], sheep: [1, [-0.42, 1.0, 0], [0, 0, 0], 330, 60], shepherd: [1, [0, 3.58, 0], [0, 3.0, -0.28], 320, 60], cow: [1, [0.25, 1.75, 0], [0, 0, 0], 130, 20], cat: [1, [-0.02, 0.44, 0.27], [0, 0, 0], 90, 30], heron: [1, [-0.18, 1.12, 0], [0, 0, 0], 180, 90], band: [0, [0, 0, 0], [0, 0, 0], 200, 60],
+  dog: [4, [0, 0.52, 0], [0, 0.66, 0.40], 160, 40], goose: [5, [0, 0, 0], [0, 0, 0], 400, 200], mole: [6, [0, 0, 0], [0, 0, 0], 110, 20], scarecrow: [7, [0, 2.3, 0], [0, 2.0, 0], 260, 20], owl: [8, [0, 0.52, 0], [0, 0, 0], 120, 20], stork: [9, [-0.28, 1.5, 0], [0, 0, 0], 220, 60], whale: [10, [0, 0, 0], [0, 0, 0], 700, 60],
+};
+
+/* golden chaff: blown out of the harvesters, and a curtain of it under the one that leaps. A quad's whole flight is reckoned from its age. uSrc: place, strength; uVel: how the source moves, kind of flight */
+const CHAFF_VS = /* glsl */`in vec4 iA; uniform vec4 uSrc[3], uVel[3]; uniform vec3 uCarAtW; out vec2 vQ; out vec4 vC; void main() { int e = int(iA.w * 2.999); vec4 S = uSrc[e], M = uVel[e]; float k = fract(iA.w * 61.7), life = M.w > .5 ? 1.5 : 1.9, a = fract(uTime / life + iA.x + iA.y * 3.), t = a * life; vec3 r = vec3(iA.x, iA.y, iA.z) * 2. - 1., v = M.w > .5 ? vec3(r.x * 2.2, -1.2 + r.y, r.z * 2.2) : vec3(r.x * 3.4, 13.5 + 3.5 * r.y, r.z * 3.4), at = S.xyz + (M.w > .5 ? normalize(M.xyz + 1e-4) * r.y * 9. + vec3(r.x * 2.4, -1.5 + r.z, r.z * 2.4) : vec3(0.)); float drag = 1. - exp(-1.3 * t);
+  vec3 p = at + v * drag / 1.3 - vec3(0., 3.1 * t * t * (M.w > .5 ? 1.2 : .72), 0.) - M.xyz * t * (M.w > .5 ? .55 : .80); vec4 w = viewMatrix * vec4(p, 1.); float D = length(w.xyz), big = step(.80, k), sz = mix(.050 + .06 * k, 1.5 + 2.2 * a, big) * (1. + D * .012); vQ = position.xy; float al = S.w * smoothstep(0., .06, a) * smoothstep(1., .55, a) * smoothstep(1.5, 5., D) * step(fract(k * 7.7), S.w + .1);
+  vC = vec4((vec3(.80, .58, .25) * (uAmb * 1.3 + uSunCol * .8 + vec3(.34, .19, .07)) + vec3(1., .62, .22) * .20 * (1. - uDawn)) * mix(1.5, .75, big), al * mix(.95, .17, big)); float ro = uTime * 6. * (k - .5) + k * 40.; w.xy += mat2(cos(ro), sin(ro), -sin(ro), cos(ro)) * position.xy * vec2(1., mix(.45, 1., big)) * sz; gl_Position = al < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * w; vH = 1.; if (big > .5) vC.a *= -1.; }`;
+const CHAFF_FS = 'in vec2 vQ; in vec4 vC; out vec4 o; void main() { float r = length(vQ), a = vC.a < 0. ? -vC.a * (1. - r) * (1. - r) * 1.6 : vC.a * step(abs(vQ.y), 1. - vQ.x * vQ.x * .8); if (r > 1. || a < .003) discard; o = vec4(vC.rgb * a, a); }';
+
+export class Lively {
+  /** lists: kind -> things, taken out of the plan (r12.js, build). joints, prop: r12b has more joints and other materials. */
+  constructor(place, { put, keep, material }, U, lists, joints = JOINT, prop = PROP) {
+    this.place = place; this.course = place.course; const code = vs(), fs = SH.propFS(prop), by = this.by = {}; this.carS = { value: 0 }; this.p = new V3();
+    for (const k in lists) { const [joint, a, b, range, wet, from, front, own] = joints[k], geo = place.props.geo; by[k] = place.kits.add(k, geo[k], material(code, fs, { ...U, uJoint: { value: joint }, uPivot: { value: [new V3(...a), new V3(...b)] }, uCarS: this.carS, ...own }, (joint === 0 && !front) || k === 'sunflower' || k === 'cock' ? { side: THREE.DoubleSide } : {}), lists[k], { range, wet, order: 2, far: geo[k + '_far'], farFrom: from || (k === 'sails' || k === 'whale' ? 260 : 100) }); }
+    this.home = {}; for (const k of ['sheep', 'dog', 'goose', 'whale', 'heron']) this.home[k] = (lists[k] || []).map((q) => ({ x: q.x, y: q.y, z: q.z, yaw: q.yaw, s: q.s, lat: q.lat, k: 0, hop: q.seed * 9, seed: q.seed }));
+    const n = 660, r = rng(8), quad = keep(new THREE.PlaneGeometry(2, 2)), g = keep(new THREE.InstancedBufferGeometry()); g.index = quad.index; g.setAttribute('position', quad.attributes.position); g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n * 4 }, () => r())), 4)); g.instanceCount = this.chaffs = n; g.boundingSphere = new THREE.Sphere(new V3(), 1); this.src = Array.from({ length: 3 }, () => new THREE.Vector4()); this.vel = Array.from({ length: 3 }, () => new THREE.Vector4());
+    this.chaff = put(g, material(CHAFF_VS, CHAFF_FS, { ...U, uSrc: { value: this.src }, uVel: { value: this.vel } }, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), 13.5, false); this.chaff.visible = false; this.rings = U.uRing.value; this.bells = 0; this.car = place.cars.uCars;
+  }
+  write(k, i) { this.place.kits.write(this.by[k], i); }
+  /** t: clock, h: seconds, s: metre of the car, v: its speed, race: time of the race (the sails keep to it), cars: [{ s, lat }], jump, say. */
+  move(t, h, s, v, race, cars, jump, N) {
+    this.carS.value = s; const { by, place, course, p } = this, calm = place.calm, r = by.sails?.items || [];
+    // sails: those that sweep over the road keep to the clock of the race
+    if (s < 2300) r.forEach((q, i) => { if (q.s - s < 1500 && q.s - s > -80) { q.seed = q.mill !== undefined ? sailAt(q.mill, race) : t * (calm ? 0.2 : 0.55) * q.dir + q.x; q.seed %= TAU; this.write('sails', i); if (q.mill !== undefined) N.uSail.value.setComponent(q.mill, q.seed); } });
+    if (by.mwheel && s > 3500 && s < 4100) { by.mwheel.items.forEach((q, i) => { q.seed = (t * (calm ? 0.2 : 0.42)) % TAU; this.write('mwheel', i); }); }
+    if (s > AT.flock - 420 && s < AT.flockEnd + 260) this.#flock(t, h, s, v, cars, jump);
+    if (s > 4300 && s < AT.finish + 300) this.#geese(t, s);
+    this.#whales(t, h, s, v, jump, N);
+  }
+  #flock(t, h, s, v, cars, jump) {
+    const { course, p, by } = this, S = by.sheep.items; for (let i = 0; i < S.length; i++) {
+      const q = S[i], o = this.home.sheep[i], jumper = q.jumper; let near = 1e9; for (const c of cars) { const d = o.s - c.s; if (d > -9 && d < near) near = d; }
+      if (jumper) { // over our bonnet: it waits on the road and jumps when we are nearly there
+        const d = o.s - s, u = clamp((40 - d) / 62, 0, 1), y = 6.0 * 4 * u * (1 - u) + (u === 0 ? 0.25 * Math.abs(Math.sin(t * 5 + o.hop)) : 0), at = u > 0 && h > 0 ? damp(q.lat, (cars[0]?.lat ?? 0) + (o.seed - 0.5) * 2.2, 3, h) : u > 0 ? q.lat : o.lat; course.place(o.s, at, 0.02, p); q.lat = at; q.x = p.x; q.y = p.y + y; q.z = p.z; q.yaw = course.th(o.s) - Math.PI / 2 + (o.seed - 0.5) * 0.6; this.write('sheep', i); continue; }
+      if (q.rider) { // it takes a ride on our roof, for two seconds
+        const c = this.car.value[0], a = s - (AT.flock + 78), on = sstep(-14, 6, a), off = sstep(150, 172, a); course.place(o.s, o.lat, 0.02, p); const hx = p.x, hy = p.y, hz = p.z, y = course.y(s) + told.roof + 0.02 + 0.05 * Math.abs(Math.sin(t * 9)); const th = course.th(s), sx = c.x + Math.cos(th) * 7 * off, sz = c.y + Math.sin(th) * 7 * off; if (a < -14) { q.x = hx; q.y = hy; q.z = hz; q.yaw = o.yaw; } else { q.x = lerp(hx, sx, on); q.z = lerp(hz, sz, on); q.y = lerp(hy, y, on) + 3.0 * 4 * on * (1 - on) + 2.4 * 4 * off * (1 - off) - 1.1 * off; q.yaw = th - Math.PI / 2 + Math.PI * (1 - on) * 0.5 + 0.12 * Math.sin(t * 3); } const k = lerp(1.5, 0.80, on); q.sx = q.sy = q.sz = a > 190 ? 0.001 : k; q.s = a < -14 ? o.s : s; this.write('sheep', i); continue; }
+      if (q.still) continue; const want = 1 - sstep(22 + 14 * o.seed, 46 + 26 * o.seed, near), was = o.k; o.k = jump ? want : damp(o.k, want, want > o.k ? 11 : 0.9, h); const go = h > 0 ? Math.abs(o.k - was) / h : 0, side = Math.sign(o.lat) || 1, out = side * (course.hw(o.s) + 1.6 + 3.4 * o.seed), lat = lerp(o.lat, out, o.k), hop = clamp(go * 0.5, 0, 1) * Math.sin(Math.PI * clamp(o.k, 0, 1)) * (1.2 + 1.1 * o.seed) + 0.05 * Math.abs(Math.sin(t * 4 + o.hop)); course.place(o.s, lat, 0.02, p); const e = Math.abs(lat) - course.hw(o.s); q.x = p.x; q.z = p.z; q.y = (e > 1.6 ? lerp(p.y, floorAt(course, o.s, side, e), sstep(1.6, 2.6, e)) : p.y) + hop; q.lat = lat; q.base = p.y; const face = course.th(o.s) + (side > 0 ? Math.PI : 0); q.yaw = lerp(o.yaw, face + (o.seed - 0.5) * 0.8, sstep(0.02, 0.3, o.k) * (1 - 0.75 * sstep(0.9, 1, o.k))); this.write('sheep', i); }
+    // the dog runs along beside us
+    const d = by.dog?.items[0]; if (d) { const a = AT.flock - 190, b = AT.flockEnd + 150, m = clamp(s + 17 + 3 * Math.sin(t * 0.9), a, b), l = course.hw(m) + 1.5; course.place(m, l, 0.06 + 0.16 * Math.abs(Math.sin(t * 13)) * (m > a && m < b ? 1 : 0), p); d.x = p.x; d.y = p.y; d.z = p.z; d.yaw = course.th(m); d.s = m; d.lat = l; this.write('dog', 0); }
+    // bells, while the flock runs
+    if (h > 0 && !jump && s > AT.flock - 130 && s < AT.flockEnd + 20 && v > 12) { this.bells -= h; if (this.bells < 0) { this.bells = 0.13 + 0.16 * ((t * 7.3) % 1); this.place.say?.('r7-bell', { volume: 0.10 + 0.07 * ((t * 3.1) % 1), rate: 3.4 + 1.9 * ((t * 5.7) % 1), pan: ((t * 2.3) % 1) * 1.6 - 0.8 }); } }
+  }
+  #geese(t, s) {                                                   // a wedge of geese that goes with us towards the sun
+    const { course, p, by } = this, G = by.goose?.items; if (!G) return; const k = sstep(4480, 4760, s) * (1 - 0.6 * sstep(AT.finish - 300, AT.finish + 250, s)); G.forEach((q, i) => { const arm = (i % 2 ? 1 : -1) * Math.ceil(i / 2), m = s + lerp(-60, 74, k) - Math.abs(arm) * 3.6 + 5 * Math.sin(t * 0.3), l = -11 + 9 * Math.sin(t * 0.17) + arm * 2.9; course.place(m, 0, 0, p); const th = course.th(m); q.x = p.x + Math.cos(th) * l; q.z = p.z + Math.sin(th) * l; q.y = p.y + 17 + 1.4 * Math.sin(t * 0.6 + i) + 5 * Math.sin(t * 0.21); q.yaw = th; q.s = m; q.base = p.y; this.write('goose', i); }); }
+  /** Four harvesters: two swim along with us, one leaps over the road, a small one follows its mother. All of it from the metre of the car. */
+  #whales(t, h, s, v, jump, N) {
+    const W = this.by.whale?.items; if (!W) return; const { course, p, src, vel } = this, on = s > AT.wheat - 420 && s < AT.wheatEnd + 160; this.chaff.visible = on && s > AT.wheat - 200; for (const r of this.rings) r.w = 0; if (!on) return; const calm = this.place.calm;
+    const swim = (i, from, to, side, off, ahead, k = 1, phase = 0) => { // back and forth through the field beside us: up, down, a spout when it comes up
+      const q = W[i], u = clamp((s - from) / (to - from), 0, 1), m = s + ahead + 15 * Math.sin(u * 5.2 + phase), l = side * (course.hw(m) + off + 3 * Math.sin(u * 7 + phase)), w = Math.sin(t * 0.95 + phase), dive = sstep(0, 0.10, u) * (1 - sstep(0.90, 1, u)); course.place(m, 0, 0, p); const th = course.th(m), y = p.y - 1.9 * k + 1.5 * k * w - 8 * k * (1 - dive); q.x = p.x + Math.cos(th) * l; q.z = p.z + Math.sin(th) * l; q.y = y; q.yaw = th + 0.10 * Math.cos(u * 7 + phase) * side; q.seed = 0.10 * Math.cos(t * 0.95 + phase); q.s = m; q.base = p.y; this.write('whale', i); return { m, th, w, dive, q }; };
+    const a = swim(0, 2796, 3150, -1, 5.5, 68, 1.2), b = swim(2, 3236, 3590, 1, 6.5, 70, 1.2, 2), c = swim(3, 3262, 3590, -1, 3.5, 52, 0.45, 3.4);
+    const spout = (e, o, k, puff) => { const f = this.vel[e], q = o.q; src[e].set(q.x + Math.sin(o.th) * 4.4 * k, q.y + 7.4 * k, q.z - Math.cos(o.th) * 4.4 * k, o.dive * puff); f.set(Math.sin(o.th) * v, 0, -Math.cos(o.th) * v, 0); };
+    { const o = s < 3190 ? a : b; spout(0, o, 1.2, sstep(-0.1, 0.7, o.w)); }
+    // the leap: it comes up on the right, goes over the road in front of us and down on the left
+    { const q = W[1], B = AT.breach, u = clamp(0.5 + (s - (B - 8)) / 100, -0.2, 1.2), m = B + 14, th = course.th(m); course.place(m, 0, 0, p); const x = lerp(33, -33, u), y = -9.2 + 15.0 * 4 * u * (1 - u), dx = -66, dy = 60 * (1 - 2 * u); q.x = p.x + Math.cos(th) * x + Math.sin(th) * 6 * (u - 0.5); q.z = p.z + Math.sin(th) * x - Math.cos(th) * 6 * (u - 0.5); q.y = p.y + y; q.yaw = th - Math.PI / 2 + 0.22; q.seed = Math.atan2(dy, Math.abs(dx)); q.s = m; q.base = p.y; this.write('whale', 1);
+      const air = sstep(0.02, 0.16, u) * (1 - sstep(0.86, 1.02, u)); src[1].set(q.x, q.y + 1.2, q.z, air); src[2].set(q.x + Math.cos(th) * 3, q.y + 1.5, q.z + Math.sin(th) * 3, air * 0.9); for (const e of [1, 2]) vel[e].set(-Math.cos(th) * 34, 6 * (1 - 2 * u), -Math.sin(th) * 34, 1);
+      const ring = (i, u0, side) => { const d = (u - u0) * 74; if (d > 0 && d < 50) this.rings[i].set(p.x + Math.cos(th) * side * 25, p.z + Math.sin(th) * side * 25, d, 1.7 * (1 - d / 50)); }; ring(0, 0.03, 1); ring(1, 0.92, -1);
+      if (h > 0 && !jump) { if (this.lu < 0.04 && u >= 0.04) { this.place.say?.('storm-swell', { volume: 0.55, rate: 1.35 }); this.place.kick?.(calm ? 0 : 0.35, 1); } if (this.lu < 0.94 && u >= 0.94) { this.place.say?.('land', { volume: 0.5, rate: 0.62, pan: -0.5 }); this.place.kick?.(calm ? 0 : 0.6, -1); } } this.lu = u; }
+  }
+}

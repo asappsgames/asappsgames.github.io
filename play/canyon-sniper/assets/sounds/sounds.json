@@ -1,0 +1,312 @@
+{
+ "arm-drum": {
+  "set": "arms"
+ },
+ "arm-charge": {
+  "set": "arms"
+ },
+ "arm-hammer": {
+  "set": "arms"
+ },
+ "music-chasm": {
+  "loop": 83.47664,
+  "set": "chasm"
+ },
+ "chasm-air": {
+  "loop": 12.00136,
+  "set": "chasm"
+ },
+ "chasm-roll": {
+  "loop": 8.00045,
+  "set": "chasm"
+ },
+ "chasm-sail": {
+  "set": "chasm"
+ },
+ "chasm-mast": {
+  "set": "chasm"
+ },
+ "chasm-skid": {
+  "set": "chasm"
+ },
+ "chasm-crash": {
+  "set": "chasm"
+ },
+ "chasm-chain": {
+  "set": "chasm"
+ },
+ "chasm-coin": {
+  "set": "chasm"
+ },
+ "chasm-deep": {
+  "set": "chasm"
+ },
+ "chasm-drill": {
+  "loop": 8.00045,
+  "set": "chasm"
+ },
+ "chasm-weight": {
+  "set": "chasm"
+ },
+ "chasm-fall": {
+  "set": "chasm"
+ },
+ "chasm-wake": {
+  "set": "chasm"
+ },
+ "music-fjord": {
+  "loop": 83.99048,
+  "set": "fjord"
+ },
+ "fjord-storm": {
+  "loop": 13.39819,
+  "set": "fjord"
+ },
+ "fjord-thunder": {
+  "set": "fjord"
+ },
+ "fjord-rumble": {
+  "set": "fjord"
+ },
+ "fjord-mine": {
+  "set": "fjord"
+ },
+ "fjord-splash": {
+  "set": "fjord"
+ },
+ "fjord-skim": {
+  "loop": 5.39637,
+  "set": "fjord"
+ },
+ "fjord-break": {
+  "set": "fjord"
+ },
+ "fjord-gust": {
+  "set": "fjord"
+ },
+ "fjord-giant": {
+  "loop": 10.00091,
+  "set": "fjord"
+ },
+ "fjord-roar": {
+  "set": "fjord"
+ },
+ "fjord-step": {
+  "set": "fjord"
+ },
+ "fjord-steam": {
+  "set": "fjord"
+ },
+ "fjord-fall": {
+  "set": "fjord"
+ },
+ "fjord-slam": {
+  "set": "fjord"
+ },
+ "music-gorge": {
+  "loop": 84.00045,
+  "set": "gorge"
+ },
+ "gorge-air": {
+  "loop": 11.39773,
+  "set": "gorge"
+ },
+ "gorge-crack": {
+  "set": "gorge"
+ },
+ "gorge-shatter": {
+  "set": "gorge"
+ },
+ "gorge-groan": {
+  "set": "gorge"
+ },
+ "gorge-avalanche": {
+  "set": "gorge"
+ },
+ "gorge-step": {
+  "set": "gorge"
+ },
+ "gorge-march": {
+  "loop": 8.00045,
+  "set": "gorge"
+ },
+ "gorge-wake": {
+  "set": "gorge"
+ },
+ "gorge-beam": {
+  "loop": 6,
+  "set": "gorge"
+ },
+ "gorge-sweep": {
+  "set": "gorge"
+ },
+ "gorge-glass": {
+  "set": "gorge"
+ },
+ "music-needles": {
+  "loop": 57.1415,
+  "set": "needles"
+ },
+ "needles-wind": {
+  "loop": 12.00136,
+  "set": "needles"
+ },
+ "needles-wheels": {
+  "loop": 8.00045,
+  "set": "needles"
+ },
+ "needles-rope": {
+  "set": "needles"
+ },
+ "needles-plunge": {
+  "set": "needles"
+ },
+ "needles-below": {
+  "set": "needles"
+ },
+ "needles-crack": {
+  "set": "needles"
+ },
+ "needles-thud": {
+  "set": "needles"
+ },
+ "needles-crown": {
+  "loop": 10.00091,
+  "set": "needles"
+ },
+ "needles-bellow": {
+  "set": "needles"
+ },
+ "needles-ring": {
+  "set": "needles"
+ },
+ "needles-rise": {
+  "set": "needles"
+ },
+ "needles-shatter": {
+  "set": "needles"
+ },
+ "range-gong": {
+  "set": "range"
+ },
+ "range-disc": {
+  "set": "range"
+ },
+ "range-throw": {
+  "set": "range"
+ },
+ "range-lantern": {
+  "set": "range"
+ },
+ "range-glass": {
+  "set": "range"
+ },
+ "range-pop": {
+  "set": "range"
+ },
+ "range-drum": {
+  "set": "range"
+ },
+ "range-up": {
+  "set": "range"
+ },
+ "range-down": {
+  "set": "range"
+ },
+ "range-gold": {
+  "set": "range"
+ },
+ "range-over": {
+  "set": "range"
+ },
+ "music-ravine": {
+  "loop": 79.99955,
+  "set": "ravine"
+ },
+ "jungle": {
+  "loop": 13.39819,
+  "set": "ravine"
+ },
+ "drill": {
+  "loop": 8.00045,
+  "set": "ravine"
+ },
+ "stride": {
+  "set": "ravine"
+ },
+ "mortar": {
+  "set": "ravine"
+ },
+ "disc": {
+  "set": "ravine"
+ },
+ "wake": {
+  "set": "ravine"
+ },
+ "crunch": {
+  "set": "ravine"
+ },
+ "swarm": {
+  "loop": 6.39909,
+  "set": "ravine"
+ },
+ "rain": {
+  "set": "ravine"
+ },
+ "watch-horn": {
+  "set": "watch"
+ },
+ "watch-near": {
+  "set": "watch"
+ },
+ "watch-hurt": {
+  "set": "watch"
+ },
+ "watch-done": {
+  "set": "watch"
+ },
+ "watch-gift": {
+  "set": "watch"
+ },
+ "watch-out": {
+  "set": "watch"
+ },
+ "watch-hook": {
+  "set": "watch"
+ },
+ "shot": {},
+ "bolt": {},
+ "casing": {},
+ "scope": {},
+ "breath": {},
+ "heart": {
+  "loop": 4.70295
+ },
+ "clang": {},
+ "burst": {},
+ "crash": {},
+ "rotor": {
+  "loop": 5.39637
+ },
+ "train": {
+  "loop": 7.39683
+ },
+ "horn": {},
+ "wind": {
+  "loop": 9.39728
+ },
+ "flight": {},
+ "collapse": {},
+ "eagle": {},
+ "music": {
+  "loop": 66.65351
+ },
+ "bell": {},
+ "cable": {},
+ "fans": {
+  "loop": 7.39683
+ },
+ "groan": {},
+ "slide": {},
+ "wave": {}
+}

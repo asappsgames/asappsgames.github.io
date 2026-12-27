@@ -1,0 +1,12 @@
+// The sounds only Northern lake uses (set 'r5'), and its music: fetched when the road is loaded.
+export const R5_SOUNDS = {
+  'lake-bed': { set: 'r5', seconds: 9, loop: true, prompt: 'Racing over a huge frozen lake at night heard from a fast open car: studded tyres whispering on hard smooth ice, thin cold wind, very wide and still, steady, seamless loop, no engine, no voices, no music' },
+  'lake-ice': { set: 'r5', seconds: 4, prompt: 'A frozen lake sings: one deep hollow boom that turns into a long falling electric whistle running away under the ice, eerie and beautiful, wide natural echo, no music' },
+  'lake-cave': { set: 'r5', seconds: 6, loop: true, prompt: 'Driving very fast through a smooth tunnel of glacier ice: glassy hollow resonance, soft airy ringing on two notes, drips far away, seamless loop, no engine, no music' },
+  'lake-crack': { set: 'r5', seconds: 3.5, prompt: 'The ice of a huge lake breaks: one enormous sharp crack like a whip, then splitting and tearing that races past from behind to the front, deep rumble under it, cinematic, no music' },
+  'lake-break': { set: 'r5', seconds: 5, loop: true, prompt: 'Thick lake ice splitting beside a fast car without end: rapid sharp snaps, grinding plates, water rushing up, tense and close, steady, seamless loop, no engine, no music' },
+  'lake-lights': { set: 'r5', seconds: 5, prompt: 'Flying through curtains of northern lights: three soft airy whooshes made of shimmering glass tones and breathy choir without words, wonder and weightlessness, everything else silent, no drums, no melody' },
+  'lake-deer': { set: 'r5', seconds: 5, loop: true, prompt: 'A herd of reindeer galloping over snow and ice beside a road: many soft fast hooves, a few small bells, light breathing, seamless loop, no voices, no music' },
+  'lake-slip': { set: 'r5', seconds: 1.2, prompt: 'Car slides onto bare black ice at very high speed: the tyre noise suddenly drops to a thin glassy hiss with a light scrape, close, no water, no music' },
+  'music-r5': { set: 'r5', seconds: 68, loop: true, music: true, prompt: 'instrumental nordic electronic race music at 116 BPM: icy plucked synth like a frozen kantele over a deep warm sub bass, tight restrained drums, long airy pads that shimmer like northern lights, grows wide and powerful with low strings, a moment of near silence, then opens bright and clear like cold morning sun, no vocals, no speech, ends so that it can start again' },
+};

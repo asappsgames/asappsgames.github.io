@@ -12,6 +12,14 @@
 - [Sudoku Blocks, Tetra](https://asappsgames.com/sudoku-blocks/): Free Sudoku-style block puzzle for iPhone and iPad. Fill rows, columns, and 3x3 squares with 20+ block designs. Includes dark mode and a Block Pop mini game. No pop-up ads. Rated 4.8 stars. App Store: https://apps.apple.com/us/app/sudoku-blocks-tetra/id1518512521
 - [Solitaire, FreeCell and Spider](https://asappsgames.com/solitaire/): Free Solitaire for iPhone, iPad, and Android with Klondike, FreeCell, and Spider in one app. Draw-one and draw-three Klondike, timed mode, daily challenges, fully offline. No pop-up ads. App Store: https://apps.apple.com/us/app/solitaire-freecell-spider/id6764765081 — Google Play: https://play.google.com/store/apps/details?id=com.ASAppsGamesAU.solitaire
 
+## 3D browser games
+
+Three free 3D games made for the website. They run in the browser on phones, tablets and computers, with no download, no account and no pop-up ads. Progress saves in the browser.
+
+- [Lantern Bay](https://asappsgames.com/play/lantern-bay/): Free online light and mirror puzzle game. Turn mirrors to guide one beam of light to every lamp. 360 puzzles in nine bays, every one checked to be solvable, plus a new puzzle every day that is the same for everybody.
+- [Canyon Sniper](https://asappsgames.com/play/canyon-sniper/): Free online 3D sniper game against machines only, with no people and no blood. Sixteen missions, sixteen short trials, an endless watch and one daily target with a single bullet. Touch, or mouse and keyboard.
+- [Race to Sunrise](https://asappsgames.com/play/race-to-sunrise/): Free online 3D car racing game. Twelve roads in both directions, twenty cars, six cups, races against the clock and a ghost of your best run. Playable with one thumb on a phone, or with the keyboard on a computer.
+
 ## About
 
 - [Studio homepage](https://asappsgames.com/): Overview of all five games and the studio's no-pop-up-ads philosophy.

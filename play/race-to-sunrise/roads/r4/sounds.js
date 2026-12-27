@@ -1,0 +1,15 @@
+// The sounds only Storm coast uses, and its music (set 'r4'): loaded when the road is.
+export const R4_SOUNDS = {
+  'storm-bed': { set: 'r4', seconds: 9, loop: true, prompt: 'Storm on a rocky coast heard from a fast open car: heavy rain on wet asphalt, gusting wind, deep surf rolling against cliffs in the distance, wide, steady, seamless loop, no thunder, no voices, no music' },
+  'storm-wind': { set: 'r4', seconds: 8, loop: true, prompt: 'Howling wind through the steel ropes of a high suspension bridge, moaning tones that rise and fall slowly, airy, no engine, seamless loop, no music' },
+  'storm-planks': { set: 'r4', seconds: 3, loop: true, prompt: 'Car tyres rolling very fast over heavy wooden planks of a long bridge, rapid deep even rattle, close from below, constant speed, seamless loop, no engine, no music' },
+  'storm-tube': { set: 'r4', seconds: 4, loop: true, prompt: 'Inside the barrel of a giant breaking ocean wave: deep hollow roar of rushing water all around, echoing like a tunnel, powerful and steady, seamless loop, no music' },
+  'storm-thunder': { set: 'r4', seconds: 5, prompt: 'One close lightning strike over the sea: a sharp tearing crack, then heavy rolling thunder that fades over the water, cinematic, no rain, no music' },
+  'storm-rumble': { set: 'r4', seconds: 6, prompt: 'Distant thunder rolling slowly over a wide bay, deep and soft, long tail, no rain, no music' },
+  'storm-breaker': { set: 'r4', seconds: 2.6, prompt: 'Big ocean wave slams against a stone sea wall and throws tons of water over it: deep boom, then heavy water crashing down on a road and hissing away, close, no music' },
+  'storm-swell': { set: 'r4', seconds: 5, prompt: 'A giant ocean wave rises and starts to curl: low growing rumble and a long inhale of water building up to a peak, ends open without a crash, cinematic, no music' },
+  'storm-horn': { set: 'r4', seconds: 4, prompt: 'Low lonely fog horn of a lighthouse far across a stormy bay, one long note with a soft echo from the cliffs, no music' },
+  'storm-gulls': { set: 'r4', seconds: 6, prompt: 'A few seagulls calling over calm shallow water at sunrise, light breeze, peaceful, airy, no surf crash, no music' },
+  // the wave closes over the road at about 37 s and lets go at 44 s; the sun breaks through at 55 s: the track breathes in the same places
+  'music-r4': { set: 'r4', seconds: 75, loop: true, music: true, prompt: 'instrumental driving electronic music at 124 BPM for a night race along a storm coast: a restless low cello ostinato over a deep analogue bass, tight modern drums joined by big far-away drums that roll like surf, dark and salty, a lonely low brass call like a fog horn answers now and then; grows more and more urgent, at 36 seconds the drums fall away into a hollow underwater hush with one held shimmering chord and a deep heartbeat, at 44 seconds everything crashes back at full force, then from 55 seconds the harmony turns to major and opens into a wide, golden, triumphant finale with soaring strings, bright bells and warm brass; polished, cinematic, no vocals, no speech, ends so that it can start again' },
+};
