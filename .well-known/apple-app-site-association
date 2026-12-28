@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["T27897H49W.com.asax.Sudoku"],
+        "components": [
+          {
+            "/": "/sudoku/challenge/*",
+            "?": { "c": "?*" },
+            "comment": "Friends' challenge links open Sudoku No Pop-up Ads"
+          }
+        ]
+      }
+    ]
+  }
+}

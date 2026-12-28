@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ASAppsGamesAU.sudoku",
+      "sha256_cert_fingerprints": [
+        "96:9C:9D:13:B5:78:EC:72:E3:B0:81:FC:84:0A:DC:FB:D8:84:BE:49:5B:FD:F5:02:D8:7E:33:65:4C:9D:F2:D7"
+      ]
+    }
+  }
+]

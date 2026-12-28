@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku challenge</title>
+<meta name="description" content="A friend solved a Sudoku and sent you the same puzzle. Can you beat their time?">
+<!-- One page for every challenge: nothing here for search engines. -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F3F7FD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1020" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ASApps Games">
+<meta property="og:title" content="Sudoku challenge">
+<meta property="og:description" content="Play the same puzzle. Can you beat your friend's time?">
+<meta property="og:url" content="https://asappsgames.com/sudoku/challenge/">
+<meta property="og:image" content="https://asappsgames.com/sudoku/challenge/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/Images/sudoku/icon.webp">
+<link rel="apple-touch-icon" href="/Images/sudoku/icon.webp">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page1: #dceafb; --page2: #f3f7fd; --ink: #0c1424; --soft: #3a4456; --chip: #d4e8fd; --chipInk: #115ba9;
+    --blue1: #1a77d4; --blue2: #135fb0; --well: #e8ecf2; --wellLine: #dde2ea; --wellInk: #115ba9; --note: #7a5a22;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page1: #18233f; --page2: #0b1020; --ink: #eef3fc; --soft: #b6c1d6; --chip: #1d3a63; --chipInk: #a9d1ff;
+      --blue1: #2a86e2; --blue2: #1a69bd; --well: #1a2338; --wellLine: #2a3551; --wellInk: #a9d1ff; --note: #f2c14e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--ink);
+    background: radial-gradient(120% 60% at 20% 0%, var(--page1), var(--page2) 70%) no-repeat var(--page2);
+    font: 400 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+    padding: max(48px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  }
+  main { max-width: 420px; margin: 0 auto; display: grid; justify-items: center; }
+  .icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 10px 24px -8px rgba(12, 30, 60, .35); }
+  h1 { margin: 22px 0 8px; font-size: 29px; line-height: 1.15; font-weight: 700; letter-spacing: -.3px; text-align: center; text-wrap: balance; font-variant-numeric: tabular-nums; }
+  .lede { margin: 0 0 28px; text-align: center; color: var(--soft); text-wrap: balance; }
+  ol { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 22px; }
+  li { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 14px; row-gap: 10px; align-items: center; }
+  li > b { width: 30px; height: 30px; border-radius: 50%; background: var(--chip); color: var(--chipInk); display: grid; place-items: center; font-size: 15px; }
+  .acts { grid-column: 2; display: grid; gap: 10px; }
+  a.btn {
+    display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 8px 22px; border-radius: 27px;
+    font-weight: 700; text-decoration: none; text-align: center; transition: transform .12s ease-out;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  }
+  a.btn:active { transform: scale(.97); }
+  a.btn:focus-visible { outline: 3px solid var(--chipInk); outline-offset: 3px; }
+  .primary { color: #fff; background: linear-gradient(var(--blue1), var(--blue2)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 18px -6px rgba(19, 95, 176, .55); }
+  .quiet { color: var(--wellInk); background: var(--well); border: 1px solid var(--wellLine); }
+  .hint { grid-column: 2; margin: 0; font-size: 15px; color: var(--note); }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { a.btn { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="/Images/sudoku/icon.webp" alt="" width="96" height="96">
+  <h1 id="title">Sudoku challenge</h1>
+  <p class="lede" id="lede">Open your friend's link again to play the same puzzle.</p>
+  <ol>
+    <li>
+      <b aria-hidden="true">1</b><span id="step1">Get the game. It is free.</span>
+      <div class="acts">
+        <a class="btn primary" id="ios" href="https://apps.apple.com/app/id1624437334">App Store</a>
+        <a class="btn primary" id="android" href="https://play.google.com/store/apps/details?id=com.ASAppsGamesAU.sudoku">Google Play</a>
+      </div>
+    </li>
+    <li id="second" hidden>
+      <b aria-hidden="true">2</b><span id="step2">Come back to this page and play.</span>
+      <div class="acts"><a class="btn quiet" id="play" href="#">Play the Challenge</a></div>
+      <p class="hint" id="hint" role="status" hidden>Nothing opened? Get the game first. If you already have it, update it.</p>
+    </li>
+  </ol>
+</main>
+<script>
+"use strict";
+/* The link's code is written by the game (lib/game/challenge/challenge_link.dart):
+   1-<level>-<puzzle>-<seconds>-<picture>-<check>. Change them together. */
+const TEXT = {
+  en: {
+    beat: "Can you beat {time}?",
+    classic: "A friend solved this {level} Sudoku and sent you the same puzzle.",
+    killer: "A friend solved this {level} Killer Sudoku and sent you the same puzzle.",
+    title: "Sudoku challenge",
+    none: "Open your friend's link again to play the same puzzle.",
+    step1: "Get the game. It is free.",
+    get: "Get Sudoku",
+    step2: "Come back to this page and play.",
+    phone: "Then open this link on your phone.",
+    play: "Play the Challenge",
+    hint: "Nothing opened? Get the game first. If you already have it, update it.",
+    levels: { beginner: "Beginner", easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert", master: "Master", diabolical: "Diabolical", clues17: "17 Clues" }
+  }
+};
+(function () {
+  const $ = id => document.getElementById(id);
+  const wanted = (navigator.languages || [navigator.language || "en"]).map(l => l.replace("_", "-"));
+  let lang = "en";
+  for (const l of wanted) {
+    const hit = [l, l.split("-").slice(0, 2).join("-"), l.split("-")[0]].find(k => TEXT[k]);
+    if (hit) { lang = hit; break; }
+  }
+  const t = TEXT[lang];
+  document.documentElement.lang = lang;
+  if (/^(ar|fa|he|ur)\b/.test(lang)) document.documentElement.dir = "rtl";
+
+  const code = new URLSearchParams(location.search).get("c") || "";
+  const m = /^\d+-(killer)?([a-z0-9]+)-\d+-(\d{1,6})-[A-Za-z0-9_]+-[0-9a-z]{1,7}$/.exec(code);
+  const level = m && t.levels[m[2]];
+  const two = n => String(n).padStart(2, "0");
+  const time = s => (s >= 3600 ? two(Math.floor(s / 3600)) + ":" : "") + two(Math.floor(s % 3600 / 60)) + ":" + two(s % 60);
+
+  const ua = navigator.userAgent;
+  const android = /Android/i.test(ua);
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+
+  $("title").textContent = level ? t.beat.replace("{time}", "\u2068" + time(+m[3]) + "\u2069") : t.title;
+  $("lede").textContent = level ? t[m[1] ? "killer" : "classic"].replace("{level}", level) : t.none;
+  $("step1").textContent = t.step1;
+  $("step2").textContent = ios || android ? t.step2 : t.phone;
+  $("play").textContent = t.play;
+  $("hint").textContent = t.hint;
+  if (ios || android) {
+    $(ios ? "android" : "ios").hidden = true;
+    $(ios ? "ios" : "android").textContent = t.get;
+  }
+  if (!code) { document.querySelector("li > b").style.visibility = "hidden"; return; }
+
+  $("second").hidden = false;
+  if (!ios && !android) { $("play").parentElement.hidden = true; return; }
+  /* A link to this very site never leaves the browser, so Play uses the
+     game's own scheme on an iPhone and an intent on Android. */
+  const safe = encodeURIComponent(code);
+  $("play").href = ios
+    ? "sudokuchallenge://play?c=" + safe
+    : "intent://asappsgames.com/sudoku/challenge/?c=" + safe + "#Intent;scheme=https;package=com.ASAppsGamesAU.sudoku;end";
+  /* No word that nothing opened once the page was left for the game (or
+     for Safari's own question about it). */
+  let wait = 0;
+  $("play").addEventListener("click", () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => { if (!document.hidden) $("hint").hidden = false; }, 2500);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { clearTimeout(wait); $("hint").hidden = true; }
+  });
+  if (ios) {
+    /* Safari's own banner: Open for a player who has the game. */
+    const banner = document.createElement("meta");
+    banner.name = "apple-itunes-app";
+    banner.content = "app-id=1624437334, app-argument=" + location.origin + location.pathname + "?c=" + safe;
+    document.head.appendChild(banner);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# GitHub Pages leaves out folders whose names start with a dot. This one
+# holds the files that let challenge links open the Sudoku app.
+include:
+  - ".well-known"
