@@ -11,6 +11,7 @@ import { ic } from './icons.js';
 import { bookScreen, wonNow, streak } from './book.js';
 import { photoScreen, mountPhoto, snap } from './photo.js';
 import { settingsScreen, slide, choose, loud } from './settings.js';
+import { tongue, fill, fit, foreign, sep } from './i18n.js';
 
 const FADE = 260;
 export class Shell {
@@ -18,7 +19,7 @@ export class Shell {
   constructor(root, { id, base, menus, words, LEVELS, PLACES, lower }) {
     Object.assign(this, { root, id, base, menus, words: { ...common, ...words }, LEVELS, PLACES }); this.save = new Save(id, { lower });
     this.allIn = /[?&]open\b/.test(location.search) && /^(localhost|127\.|192\.168\.|10\.|.*\.local$)/.test(location.hostname); // for testing on our own network: ?open opens every level, car and part; it does nothing on the website
-    menus.prepare?.(PLACES, LEVELS); this.box = root.querySelector('.stagebox'); this.layers = root.querySelector('.layers'); this.say = root.querySelector('.say'); this.state = ''; this.level = null; this.progress = 0; this.wish = 0; this.day = null;
+    this.#speak(); menus.prepare?.(PLACES, LEVELS); this.box = root.querySelector('.stagebox'); this.layers = root.querySelector('.layers'); this.say = root.querySelector('.say'); this.state = ''; this.level = null; this.progress = 0; this.wish = 0; this.day = null;
     this.touch = matchMedia('(pointer: coarse)').matches; this.byKey = false;
     setSound('effects', loud('effects')); setSound('music', loud('music')); this.#marks(); root.addEventListener('input', (e) => { if (e.target.dataset?.set) { slide(this, e.target); this.#marks(); } });
     root.addEventListener('click', (e) => this.#click(e)); addEventListener('keydown', (e) => { unlockAudio(); this.#key(e); }); addEventListener('pointerdown', () => { this.byKey = false; unlockAudio(); }, true);
@@ -37,7 +38,9 @@ export class Shell {
   get old() { return !!this.day && this.day !== today(); }
   get todayOpen() { return !this.save.day(today())?.[0]; }
   /* ── words, levels, stars ── */
-  t = (key, v) => { let s = this.words[key]; if (s === undefined) { console.warn('no words for', key); s = ''; } return v ? s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '') : s; };
+  t = (key, v) => { let s = this.words[key]; if (s === undefined) { console.warn('no words for', key); s = ''; } return v ? fill(s, v) : s; };
+  /** The game gets the visitor's language; the page around it stays English. The few words of the page itself that belong to the game ("turn your phone", "could not start") are changed here. */
+  #speak() { if (!foreign()) return; this.root.lang = tongue.lang; this.root.classList.add('foreign'); if (tongue.rtl) this.root.classList.add('rtl'); this.root.querySelectorAll('[data-w]').forEach((e) => { e.textContent = this.t(e.dataset.w); }); document.fonts?.addEventListener?.('loadingdone', () => { if (this.el) fit(this.el); }); }
   stars(id) { return this.save.stars(id); }
   done(list = this.LEVELS.map((l) => l.id)) { return list.filter((id) => this.stars(id) > 0).length; }
   placeOpen(p) { if (this.allIn) return true; return p.after ? this.done(p.after) === p.after.length : this.done() >= (p.opensAt || 0); }
@@ -55,7 +58,7 @@ export class Shell {
   #fit() {
     const w = this.root.clientWidth, h = this.root.clientHeight, wide = w >= h, k = wide ? Math.max(0.7, Math.min(1.7, Math.min(w / 1440, h / 860))) : Math.max(0.82, Math.min(1.6, Math.min(w / 390, h / 640)));
     const s = this.root.style; s.setProperty('--k', k); s.setProperty('--sw', w / k + 'px'); s.setProperty('--sh', h / k + 'px');
-    if (this.wasWide !== undefined && wide !== this.wasWide && this.state) this.go(this.state, this.arg, true); this.wasWide = wide; this.#safe();
+    if (this.wasWide !== undefined && wide !== this.wasWide && this.state) this.go(this.state, this.arg, true); this.wasWide = wide; this.#safe(); if (foreign() && this.el) fit(this.el);
     if (this.touch && w > h && h <= 480) this.pause(); // the card 'Turn your phone upright' covers the game: it waits
    
   }
@@ -66,7 +69,7 @@ export class Shell {
     this.state = name; this.arg = arg; this.el = el; this.hud = null; this.root.dataset.state = name; if (!redraw) el.classList.add('come');
     if (name !== 'photo' && this.shooting) { this.shooting = false; this.stage.game.photo(false); this.#safe(); } const keepPlay = /pause|settings|photo/.test(name); old.forEach((o) => { if (keepPlay && o.classList.contains('play')) { o.inert = true; return; } o.inert = true; o.classList.add('leave'); setTimeout(() => o.remove(), redraw ? 0 : FADE); });
     if (was) { for (const k of ['flight', 'still', 'film']) el.classList.toggle(k, was.classList.contains(k)); el.append(...was.querySelectorAll('.tip:not(.leave), .ttl9, .ttlc, .ln1, .skp, .snote')); const c = was.querySelector('.count'); if (c) el.querySelector('.count')?.replaceWith(c); } // the tablet was turned: lesson, title, film and count go on
-    this.layers.append(el); this.menus.mount?.[name]?.(el, this, arg); if (name === 'photo') { this.shooting = true; mountPhoto(el, this); } this.#marks();
+    this.layers.append(el); fit(el); this.menus.mount?.[name]?.(el, this, arg); if (name === 'photo') { this.shooting = true; mountPhoto(el, this); } this.#marks();
     const inGame = name !== 'start'; document.documentElement.classList.toggle('ingame', inGame); if (inGame && !history.state?.game) history.pushState({ game: 1 }, ''); history.scrollRestoration = inGame ? 'manual' : 'auto'; if (inGame) scrollTo(0, 0);
     requestAnimationFrame(() => { if (this.el !== el) return; el.classList.remove('come'); (hold && el.querySelector(hold) || (this.byKey ? el.querySelector('[data-main]') || el : el)).focus({ preventScroll: true }); this.#fit(); });
   }
@@ -147,7 +150,7 @@ export class Shell {
   escape() { if (this.state === 'play') this.pause(); else if (this.state === 'pause') this.resume(); else if (this.state === 'photo') this.go('pause'); else if (this.state === 'book') { if (this.arg?.from === 'levels') this.go('levels'); else { this.go('start'); if (history.state?.game) history.back(); } } else if (this.state === 'settings') this.go(this.arg?.from === 'pause' ? 'pause' : 'start'); else if (this.state === 'levels') this.leave('start'); else if (this.menus.extra?.includes(this.state)) { const b = this.el.querySelector('[data-do$="Back"], .top [data-do="start"], .bar2 [data-do="start"]'); b ? b.click() : this.leave('levels'); } /* the same way as the arrow on the screen */ else if (this.state === 'end') this.leave('levels'); else return false; return true; }
   /** What has just been won in the book is said on the card, after the card itself has been read; the longest finish does not swallow it. */
   #honours() {
-    const W = this.won || [], el = this.el; this.won = []; if (!W.length) return; const names = W.slice(0, 3).map((id) => this.t('h.' + id)).join(', ');
+    const W = this.won || [], el = this.el; this.won = []; if (!W.length) return; const names = W.slice(0, 3).map((id) => this.t('h.' + id)).join(sep());
     setTimeout(() => { if (this.el === el) this.note(this.t(W.length > 1 ? 'honoursWon' : 'honour', { name: names }) + (W.length > 3 ? this.t('andMore', { n: W.length - 3 }) : ''), 5.5, true); }, el.classList.contains('late') ? 7600 : 1500);
   }
   #keep(data) {

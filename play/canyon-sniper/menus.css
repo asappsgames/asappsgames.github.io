@@ -1,16 +1,17 @@
 /* Canyon Sniper. Drawn for 390 x 844 and 1440 x 900; the frame scales it (kit/shell.js). */
+.cs { --face: "Big Shoulders Display", Impact, sans-serif; }
 .cs { --focus: #fff; --press: .97; --tip: 100px; }
-.cs { font-family: "Big Shoulders Display", Impact, sans-serif; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .01em; }
-.cs h1, .cs h2, .cs h3 { font: 900 1em/.86 "Big Shoulders Display", Impact, sans-serif; letter-spacing: -.005em; }
+.cs { font-family: var(--face); font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .01em; }
+.cs h1, .cs h2, .cs h3 { font: 900 1em/.86 var(--face); letter-spacing: -.005em; }
 .cs .sq { width: 48px; height: 48px; display: grid; place-items: center; background: rgba(20, 18, 16, .62); color: #fff; border-radius: 4px; flex: none; }
 .cs .tr { position: absolute; right: calc(16px + var(--sr)); top: calc(16px + var(--st)); }
 .cs .tl { position: absolute; left: 16px; top: 16px; z-index: 4; }
 .cs .slab { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 16px 15px 20px; background: #ff5a14; color: #1a0c02; border-radius: 4px; font-style: normal; }
-.cs .slab b { display: block; font: 900 29px/1 "Big Shoulders Display"; }
-.cs .slab small { display: block; font: 700 19px/1.1 "Big Shoulders Display"; margin-top: 3px; }
+.cs .slab b { display: block; font: 900 29px/1 var(--face); }
+.cs .slab small { display: block; font: 700 19px/1.1 var(--face); margin-top: 3px; }
 .cs .slab .ic { width: 30px; height: 30px; stroke-width: 3.2; }
 .cs .row { display: flex; gap: 10px; }
-.cs .tab { flex: 1; text-align: center; padding: 15px 14px; font: 800 21px/1 "Big Shoulders Display"; color: #fff; background: rgba(20, 18, 16, .66); border-radius: 4px; white-space: nowrap; }
+.cs .tab { flex: 1; text-align: center; padding: 15px 14px; font: 800 21px/1 var(--face); color: #fff; background: rgba(20, 18, 16, .66); border-radius: 4px; white-space: nowrap; }
 .cs .tab.dk { background: #1c1a17; }
 .cs .shade { position: absolute; inset: auto 0 0; height: 62%; background: linear-gradient(to top, rgba(28, 11, 4, .9) 10%, rgba(40, 16, 6, .62) 48%, rgba(40, 16, 6, 0)); }
 .cs .shade.low { height: 74%; background: linear-gradient(to top, rgba(18, 9, 5, .94) 20%, rgba(22, 11, 6, .6) 60%, rgba(22, 11, 6, 0)); }
@@ -24,17 +25,17 @@
 .cs h1 { font-size: 126px; line-height: .83; margin-bottom: 14px; text-transform: uppercase; color: #fff; letter-spacing: -.015em; text-shadow: 0 4px 24px rgba(40, 12, 0, .4); }
 .cs dl { display: flex; justify-content: space-between; margin: 14px 0; }
 .cs dt { font-size: 18px; line-height: 1; opacity: .75; }
-.cs dd { font: 900 29px/1.05 "Big Shoulders Display"; }
+.cs dd { font: 900 29px/1.05 var(--face); }
 .cs .pips { display: flex; gap: 7px; padding: 12px; background: rgba(20, 18, 16, .62); border-radius: 4px; }
 .cs .pips i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #fff; }
 .cs .pips .on { background: #ff5a14; border-color: #ff5a14; }
 .cs .rng { position: absolute; transform: translateX(-50%); text-align: center; line-height: 1; white-space: nowrap; text-shadow: 0 2px 14px rgba(20, 6, 0, .7); opacity: 0; transition: opacity .15s; } .cs .rng.up { opacity: 1; }
-.cs .rng b { font: 900 84px/.8 "Big Shoulders Display"; }
+.cs .rng b { font: 900 84px/.8 var(--face); }
 .cs .rng small { font-size: 32px; margin-left: 4px; }
 .cs .wnd { position: absolute; left: 20px; bottom: calc(26px + var(--sb)); display: flex; align-items: center; gap: 10px; }
 .cs .wnd svg { width: 58px; }
 .cs .wnd path { fill: none; stroke: #fff; stroke-width: 4; }
-.cs .wnd b { font: 900 42px/.9 "Big Shoulders Display"; }
+.cs .wnd b { font: 900 42px/.9 var(--face); }
 .cs .mag { position: absolute; right: 18px; bottom: calc(22px + var(--sb)); display: flex; gap: 5px; }
 .cs .round { opacity: .32; }
 .cs .round path { fill: #fff; }
@@ -63,7 +64,7 @@
 .cs .slat::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16, 9, 4, .78), rgba(16, 9, 4, .2)); }
 .cs .slat.open::after { background: linear-gradient(to top, rgba(8, 14, 24, .92) 16%, rgba(8, 14, 24, 0) 72%); }
 .cs .slat > :not(.pic) { position: relative; z-index: 1; }
-.cs .no { font: 900 50px/.8 "Big Shoulders Display"; min-width: 34px; }
+.cs .no { font: 900 50px/.8 var(--face); min-width: 34px; }
 .cs .slat h3 { font-size: 30px; }
 .cs .slat p { font-size: 18.5px; line-height: 1; margin-top: 5px; opacity: .92; }
 .cs .slat .eyes { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
@@ -132,7 +133,7 @@
 .cs [hidden] { display: none !important; } .cs .wnd.right svg { transform: scaleX(-1); order: 2; }
 .cs .slats { pointer-events: auto; } .cs .slat { transition: flex .42s cubic-bezier(.3, .9, .3, 1); } .cs .slat .all { position: absolute; inset: 0; z-index: 3; } .cs .slat .all:focus-visible { outline-offset: -4px; } .cs .slat .all:active { transform: none; background: rgba(255, 255, 255, .12); }
 .cs .slat.off:not(.open) { opacity: .62; } .cs .slat.open .tx2 { animation: cs-in .4s ease-out both; } @keyframes cs-in { 0% { opacity: 0; transform: translateY(14px); } }
-.cs .slat.open .eyes { position: absolute; right: 0; top: auto; bottom: 100%; transform: none; } .cs .shut { display: flex; align-items: center; gap: 12px; padding: 17px 18px; border-radius: 4px; background: rgba(12, 10, 9, .66); } .cs .shut b { font: 800 24px/1 "Big Shoulders Display"; }
+.cs .slat.open .eyes { position: absolute; right: 0; top: auto; bottom: 100%; transform: none; } .cs .shut { display: flex; align-items: center; gap: 12px; padding: 17px 18px; border-radius: 4px; background: rgba(12, 10, 9, .66); } .cs .shut b { font: 800 24px/1 var(--face); }
 .cs .shade.all { inset: 0; width: auto; height: auto; background: rgba(22, 11, 6, .74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); } .cs .hero.mid { top: 0; bottom: 0; align-content: center; } .cs .hero.mid h2 { font-size: 66px; margin-bottom: 10px; text-align: center; text-transform: uppercase; } .cs .tab.sw { display: flex; justify-content: center; align-items: center; gap: 9px; }
 .cs .tip { padding: 13px 18px 14px; border-radius: 4px; font-size: 23px; line-height: 1.1; background: rgba(20, 18, 16, .74); }
 .cs .pips .new { animation: cs-pop .5s cubic-bezier(.2, 1.6, .4, 1); } @keyframes cs-pop { 40% { transform: scale(1.9); } }
@@ -153,8 +154,8 @@
 .cs .purse { display: flex; align-items: center; gap: 6px; font-size: 24px !important; } .cs .purse svg + b { margin-left: 8px; } .cs .rg, .cs .bl { width: 19px; height: 19px; } .cs .rg circle { fill: none; stroke: #ff5a14; stroke-width: 2.6; } .cs .rg .c { fill: #ff5a14; stroke: none; } .cs .bl { fill: #ffc247; }
 .cs .arm { position: absolute; left: 0; right: 0; bottom: 0; padding: 54px 16px calc(16px + var(--sb)); background: linear-gradient(to top, rgba(18, 12, 8, .95) 62%, rgba(18, 12, 8, 0)); display: grid; gap: 12px; } .cs .who h3 { font-size: 50px; text-transform: uppercase; } .cs .who p { font-size: 21px; line-height: 1.1; margin-top: 4px; }
 .cs .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; } .cs .stats small { font-size: 18px; line-height: 1; display: block; margin-bottom: 5px; } .cs .stats i { display: block; height: 7px; background: rgba(255, 255, 255, .22); } .cs .stats u { display: block; height: 100%; background: #ff5a14; transition: width .3s; }
-.cs .kinds { display: flex; gap: 20px; margin: 0 -16px; padding: 0 16px; border-bottom: 2px solid rgba(255, 255, 255, .2); } .cs .kinds button { flex: none; font: 800 22px/1 "Big Shoulders Display"; padding: 12px 0; color: rgba(255, 255, 255, .72); border-bottom: 5px solid transparent; margin-bottom: -2px; } .cs .kinds .on { color: #fff; border-color: #ff5a14; }
-.cs .items { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; } .cs .it { flex: none; min-width: 122px; height: 84px; padding: 12px 14px; border-radius: 4px; background: rgba(255, 255, 255, .12); display: grid; align-content: center; gap: 5px; position: relative; } .cs .it b { font: 800 23px/1 "Big Shoulders Display"; white-space: nowrap; } .cs .it small { font-size: 18px; line-height: 1; display: flex; align-items: center; gap: 4px; } .cs .it.on { background: #f3eedd; color: #1d1b17; } .cs .it.shut { opacity: .78; } .cs .it.shut b { color: rgba(255, 255, 255, .7); } .cs .it .sw { position: absolute; right: 12px; top: 12px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); }
+.cs .kinds { display: flex; gap: 20px; margin: 0 -16px; padding: 0 16px; border-bottom: 2px solid rgba(255, 255, 255, .2); } .cs .kinds button { flex: none; font: 800 22px/1 var(--face); padding: 12px 0; color: rgba(255, 255, 255, .72); border-bottom: 5px solid transparent; margin-bottom: -2px; } .cs .kinds .on { color: #fff; border-color: #ff5a14; }
+.cs .items { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; } .cs .it { flex: none; min-width: 122px; height: 84px; padding: 12px 14px; border-radius: 4px; background: rgba(255, 255, 255, .12); display: grid; align-content: center; gap: 5px; position: relative; } .cs .it b { font: 800 23px/1 var(--face); white-space: nowrap; } .cs .it small { font-size: 18px; line-height: 1; display: flex; align-items: center; gap: 4px; } .cs .it.on { background: #f3eedd; color: #1d1b17; } .cs .it.shut { opacity: .78; } .cs .it.shut b { color: rgba(255, 255, 255, .7); } .cs .it .sw { position: absolute; right: 12px; top: 12px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); }
 /* more than six missions: the row scrolls */
 .cs .slats.many { overflow: auto; } .cs .slats.many .slat { flex: 0 0 68px; } .cs .slats.many .slat.open { flex: 0 0 400px; }
 @container scr (min-aspect-ratio: 1/1) { .cs .bar2 .tab.sm { font-size: 26px; padding: 15px 22px; } .cs.armoury .bar2 { height: 110px; padding: 26px 36px 20px 32px; } .cs .purse { font-size: 32px !important; } .cs .rg, .cs .bl { width: 26px; height: 26px; }
@@ -165,16 +166,16 @@
 @container scr (max-aspect-ratio: 1/1) { .cs.start .row .tab:nth-child(3) { flex: 1; } .cs.start .row:has(.tab:nth-child(3)) { gap: 7px; } .cs.start .row:has(.tab:nth-child(3)) .tab { padding: 15px 2px; font-size: 18.5px; } }
 
 /* hard shots */
-.cs .hardb { width: 100%; display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; padding: 13px; background: rgba(12, 10, 9, .66); } .cs .hardb b { font: 800 22px/1 "Big Shoulders Display"; } .cs .slat.open .hardb .eyes { position: static; transform: none; margin: 0; }
-.cs .stock { position: absolute; right: 20px; bottom: calc(68px + var(--sb)); font: 900 34px/1 "Big Shoulders Display"; text-shadow: 0 2px 12px rgba(20, 6, 0, .7); }
+.cs .hardb { width: 100%; display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; padding: 13px; background: rgba(12, 10, 9, .66); } .cs .hardb b { font: 800 22px/1 var(--face); } .cs .slat.open .hardb .eyes { position: static; transform: none; margin: 0; }
+.cs .stock { position: absolute; right: 20px; bottom: calc(68px + var(--sb)); font: 900 34px/1 var(--face); text-shadow: 0 2px 12px rgba(20, 6, 0, .7); }
 @container scr (min-aspect-ratio: 1/1) { .cs .hardb { padding: 17px; } .cs .hardb b { font-size: 28px; } .cs .stock { right: 38px; bottom: 106px; font-size: 54px; } }
 
 /* the range and the long watch */
-.cs .slats.side { overflow-y: auto; } .cs .slat.band { align-items: flex-end; padding: 10px 14px 12px; min-height: 118px; } .cs .slat.band::after { background: linear-gradient(to top, rgba(12, 9, 6, .88) 8%, rgba(12, 9, 6, .1) 88%); } .cs .slat.band h3 { font-size: 24px; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); } .cs .slat.band.off .pic { filter: grayscale(.9) brightness(.55); } .cs .slat.band .eyes { position: static; transform: none; } .cs .slat.band .shut { display: flex; align-items: center; gap: 9px; margin-top: 8px; font: 700 19px/1 "Big Shoulders Display"; opacity: .85; } .cs .slat.band .shut .ic { width: 19px; height: 19px; }
-.cs .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .cs .trial { padding: 11px 12px 10px; text-align: left; color: #fff; background: rgba(20, 16, 12, .72); border-radius: 4px; } .cs .trial b { display: block; font: 800 20px/1 "Big Shoulders Display"; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cs .trial span { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; } .cs .trial small { font: 700 16px/1 "Big Shoulders Display"; opacity: .85; }
+.cs .slats.side { overflow-y: auto; } .cs .slat.band { align-items: flex-end; padding: 10px 14px 12px; min-height: 118px; } .cs .slat.band::after { background: linear-gradient(to top, rgba(12, 9, 6, .88) 8%, rgba(12, 9, 6, .1) 88%); } .cs .slat.band h3 { font-size: 24px; text-shadow: 0 1px 12px rgba(0, 0, 0, .6); } .cs .slat.band.off .pic { filter: grayscale(.9) brightness(.55); } .cs .slat.band .eyes { position: static; transform: none; } .cs .slat.band .shut { display: flex; align-items: center; gap: 9px; margin-top: 8px; font: 700 19px/1 var(--face); opacity: .85; } .cs .slat.band .shut .ic { width: 19px; height: 19px; }
+.cs .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .cs .trial { padding: 11px 12px 10px; text-align: left; color: #fff; background: rgba(20, 16, 12, .72); border-radius: 4px; } .cs .trial b { display: block; font: 800 20px/1 var(--face); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cs .trial span { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; } .cs .trial small { font: 700 16px/1 var(--face); opacity: .85; }
 .cs .slat.band.watch h3 { font-size: 46px; } .cs .slat.band.watch p { font-size: 20px; margin: 6px 0 12px; } .cs .gd { display: flex; align-items: center; gap: 18px; } .cs .gd .slab { flex: 1; margin: 0; } 
-.cs .pts { display: flex; align-items: center; gap: 13px; padding: 9px 14px 8px; background: rgba(20, 18, 16, .66); border-radius: 4px; font-family: "Big Shoulders Display"; } .cs .pts b { font: 900 38px/.9 "Big Shoulders Display"; min-width: 40px; } .cs .pts.watch b { font-size: 29px; } .cs .pts strong { display: block; font: 800 20px/1 "Big Shoulders Display"; font-variant-numeric: tabular-nums; } .cs .pts small { display: inline-block; min-height: 15px; margin-top: 3px; font: 900 17px/1 "Big Shoulders Display"; color: #ffb13b; } .cs .pts small i { display: inline-block; width: 9px; height: 12px; margin-right: 4px; border-radius: 5px 5px 2px 2px; background: #ffc35a; box-shadow: 0 0 9px #ff9a2a; } .cs .pts.soon b { color: #ff7a3c; animation: cs-soon .5s ease-in-out infinite alternate; } @keyframes cs-soon { to { transform: scale(1.13); } } .cs .pts .pop { animation: cs-pts .4s cubic-bezier(.2, 1.5, .4, 1); } @keyframes cs-pts { 0% { transform: scale(1.6); } }
-.cs .res.side h2 { max-width: 7.4em; } .cs .res .rec { font: 800 20px/1 "Big Shoulders Display"; color: #c23a00; margin: -4px 0 12px; }
+.cs .pts { display: flex; align-items: center; gap: 13px; padding: 9px 14px 8px; background: rgba(20, 18, 16, .66); border-radius: 4px; font-family: var(--face); } .cs .pts b { font: 900 38px/.9 var(--face); min-width: 40px; } .cs .pts.watch b { font-size: 29px; } .cs .pts strong { display: block; font: 800 20px/1 var(--face); font-variant-numeric: tabular-nums; } .cs .pts small { display: inline-block; min-height: 15px; margin-top: 3px; font: 900 17px/1 var(--face); color: #ffb13b; } .cs .pts small i { display: inline-block; width: 9px; height: 12px; margin-right: 4px; border-radius: 5px 5px 2px 2px; background: #ffc35a; box-shadow: 0 0 9px #ff9a2a; } .cs .pts.soon b { color: #ff7a3c; animation: cs-soon .5s ease-in-out infinite alternate; } @keyframes cs-soon { to { transform: scale(1.13); } } .cs .pts .pop { animation: cs-pts .4s cubic-bezier(.2, 1.5, .4, 1); } @keyframes cs-pts { 0% { transform: scale(1.6); } }
+.cs .res.side h2 { max-width: 7.4em; } .cs .res .rec { font: 800 20px/1 var(--face); color: #c23a00; margin: -4px 0 12px; }
 @container scr (min-aspect-ratio: 1/1) { .cs .slats.side { overflow: hidden; } .cs .slat.band { padding: 0 20px 26px; } .cs .slat.band h3 { font-size: 36px; } .cs .duo { grid-template-columns: 1fr; gap: 10px; margin-top: 16px; } .cs .trial { padding: 16px 16px 14px; } .cs .trial b { font-size: 25px; } .cs .trial small { font-size: 21px; } .cs .slat.band .eyes svg { width: 20px; height: 20px; } .cs .slat.band.watch { padding: 0 40px 44px; } .cs .slat.band.watch h3 { font-size: 74px; } .cs .slat.band.watch p { font-size: 28px; margin: 12px 0 24px; } .cs .slat.band.watch .eyes svg { width: 30px; height: 30px; } .cs .pts { padding: 13px 20px 12px; gap: 20px; } .cs .pts b { font-size: 58px; min-width: 62px; } .cs .pts.watch b { font-size: 44px; } .cs .pts strong { font-size: 30px; } .cs .pts small { font-size: 26px; min-height: 22px; } .cs .pts small i { width: 13px; height: 17px; } .cs .res .rec { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .cs .pts * { animation: none !important; } }
 .scr.cs.range, .scr.cs.watch { background: #14100c; } .scr.cs.range .bar2 h2, .scr.cs.watch .bar2 h2 { white-space: nowrap; } .cs .hud:has(.pts) ~ .tip { margin-top: 20px; }
@@ -191,14 +192,14 @@
 @container scr (min-aspect-ratio: 1/1) { .cs .note { left: 50%; right: auto; margin-left: -300px; width: 600px; font-size: 24px; bottom: 34px; } .cs .who p.cost svg { width: 26px; height: 26px; } }
 /* computers: the line stands under the bar, long names fit their narrow columns, closed places say it in two lines */
 @container scr (min-aspect-ratio: 1/1) { .cs .note { bottom: auto; top: 128px; } .cs .slats.many .slat:not(.open) h3 { font-size: 27px; line-height: .98; } .cs .slat.band.range .shut { display: grid; justify-items: start; gap: 10px; padding: 16px 18px; } .cs .slat.band.range .shut b { font-size: 25px; line-height: 1.04; } }
-.cs .aims { align-items: center; } .cs .aims small { flex: 1.1; font: 700 19px/1 "Big Shoulders Display"; opacity: .8; } .cs .aims .tab { padding-left: 8px; padding-right: 8px; } .cs .aims .on { background: #f3eedd; color: #1d1b17; }
+.cs .aims { align-items: center; } .cs .aims small { flex: 1.1; font: 700 19px/1 var(--face); opacity: .8; } .cs .aims .tab { padding-left: 8px; padding-right: 8px; } .cs .aims .on { background: #f3eedd; color: #1d1b17; }
 @container scr (min-aspect-ratio: 1/1) { .cs .aims small { font-size: 26px; } }
 /* computers: hints stand under the glass, where one looks, not in the far corner */
 @container scr (min-aspect-ratio: 1/1) { .cs .tip { left: 50%; top: auto; bottom: 30px; transform: translateX(-50%); max-width: 720px; text-align: center; } .cs .tip.come, .cs .tip.leave { transform: translateX(-50%) translateY(12px); } }
 
 /* what the tester found */
-.cs .hud .sq { flex: none; } .cs .pips { flex: none; } .cs .pips.many { align-items: center; gap: 9px; padding: 9px 13px; } .cs .pips.many b { font: 900 24px/1 "Big Shoulders Display"; }
-.cs .rt h2 { width: 176px; } .cs .rt h2.long { font-size: 41px; line-height: .98; } .cs .res dd small { font: 700 16px/1 "Big Shoulders Display"; opacity: .7; margin-left: 5px; } .cs .res .want { font: 700 18px/1.15 "Big Shoulders Display"; margin: -2px 0 12px; color: #6a4a1c; } .cs .tab.done { color: #ffcf6a; }
+.cs .hud .sq { flex: none; } .cs .pips { flex: none; } .cs .pips.many { align-items: center; gap: 9px; padding: 9px 13px; } .cs .pips.many b { font: 900 24px/1 var(--face); }
+.cs .rt h2 { width: 176px; } .cs .rt h2.long { font-size: 41px; line-height: .98; } .cs .res dd small { font: 700 16px/1 var(--face); opacity: .7; margin-left: 5px; } .cs .res .want { font: 700 18px/1.15 var(--face); margin: -2px 0 12px; color: #6a4a1c; } .cs .tab.done { color: #ffcf6a; }
 .cs .slat.band.off .pic { filter: grayscale(.75) brightness(.82) !important; } .cs .slat.band.off h3, .cs .slat.band .shut { opacity: 1; color: #fff; }
 .cs .slat .eyes:not(.on) circle { paint-order: stroke; } .cs .slat .eyes { filter: drop-shadow(0 0 3px rgba(0, 0, 0, .75)); }
 @container scr (min-aspect-ratio: 1/1) { .cs .rt h2 { width: 300px; } .cs .rt h2.long { font-size: 62px; } .cs .res .want { font-size: 24px; } .cs .res dd small { font-size: 21px; } .cs .pips.many b { font-size: 30px; } .cs .trial b { white-space: normal !important; overflow: visible !important; line-height: 1.02; } }
@@ -207,24 +208,24 @@
 /* honours, beside the sound button */
 .cs .tr2 { right: calc(72px + var(--sr)); } .cs .tr3 { right: calc(128px + var(--sr)); } @container scr (min-aspect-ratio: 1/1) { .cs .tr2 { right: 100px; } .cs .tr3 { right: 168px; } }
 /* the traveller's album */
-.cs .alb { margin-bottom: 18px; } .cs .alb h3 { font-size: 30px; display: flex; justify-content: space-between; align-items: baseline; } .cs .alb h3 em { font: 700 20px/1 "Big Shoulders Display"; color: var(--s-soft); } .cs .alb p { font-size: 18px; color: var(--s-soft); margin: 4px 0 6px; } .cs .alb h4 { font: 800 21px/1 "Big Shoulders Display"; margin: 14px 0 8px; color: #ffcf6a; } .cs .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.cs .cards figure { margin: 0; padding: 6px 6px 8px; border-radius: 3px; background: rgba(255, 255, 255, .08); } .cs .cards .on { background: #f3eedd; color: #1d1b17; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); } .cs .cards .on:nth-child(odd) { transform: rotate(-1.2deg); } .cs .cards .on:nth-child(even) { transform: rotate(.9deg); } .cs .cards img, .cs .cards span { display: block; width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; } .cs .cards span { display: grid; place-items: center; font: 900 40px/1 "Big Shoulders Display"; color: rgba(255, 255, 255, .22); background: rgba(0, 0, 0, .3); } .cs .cards figcaption { font: 700 16.5px/1.05 "Big Shoulders Display"; text-align: center; margin-top: 7px; opacity: .9; }
+.cs .alb { margin-bottom: 18px; } .cs .alb h3 { font-size: 30px; display: flex; justify-content: space-between; align-items: baseline; } .cs .alb h3 em { font: 700 20px/1 var(--face); color: var(--s-soft); } .cs .alb p { font-size: 18px; color: var(--s-soft); margin: 4px 0 6px; } .cs .alb h4 { font: 800 21px/1 var(--face); margin: 14px 0 8px; color: #ffcf6a; } .cs .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cs .cards figure { margin: 0; padding: 6px 6px 8px; border-radius: 3px; background: rgba(255, 255, 255, .08); } .cs .cards .on { background: #f3eedd; color: #1d1b17; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); } .cs .cards .on:nth-child(odd) { transform: rotate(-1.2deg); } .cs .cards .on:nth-child(even) { transform: rotate(.9deg); } .cs .cards img, .cs .cards span { display: block; width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; } .cs .cards span { display: grid; place-items: center; font: 900 40px/1 var(--face); color: rgba(255, 255, 255, .22); background: rgba(0, 0, 0, .3); } .cs .cards figcaption { font: 700 16.5px/1.05 var(--face); text-align: center; margin-top: 7px; opacity: .9; }
 .cs.play .snote { bottom: auto; top: calc(76px + var(--st)); }
 @container scr (min-aspect-ratio: 1/1) { .cs .alb h3 { font-size: 44px; } .cs .alb p { font-size: 24px; } .cs .alb h4 { font-size: 27px; } .cs .cards { grid-template-columns: repeat(4, 1fr); gap: 16px; } .cs .cards figcaption { font-size: 21px; } }
 /* a shot in style */
-.cs .sty { position: absolute; left: 0; right: 0; top: calc(118px + var(--st)); margin: 0; text-align: center; pointer-events: none; animation: cs-sty 1.9s ease both; text-shadow: 0 2px 12px rgba(20, 6, 0, .75); } .cs .sty b { font: 900 34px/1 "Big Shoulders Display"; color: #ffcf6a; text-transform: uppercase; letter-spacing: .01em; } .cs .sty small { font-size: 24px; margin-left: 10px; color: #fff; }
+.cs .sty { position: absolute; left: 0; right: 0; top: calc(118px + var(--st)); margin: 0; text-align: center; pointer-events: none; animation: cs-sty 1.9s ease both; text-shadow: 0 2px 12px rgba(20, 6, 0, .75); } .cs .sty b { font: 900 34px/1 var(--face); color: #ffcf6a; text-transform: uppercase; letter-spacing: .01em; } .cs .sty small { font-size: 24px; margin-left: 10px; color: #fff; }
 @keyframes cs-sty { 0% { opacity: 0; transform: translateY(14px) scale(.9); } 10% { opacity: 1; transform: none; } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
 @container scr (min-aspect-ratio: 1/1) { .cs .sty { top: 34px; } .cs .sty b { font-size: 50px; } .cs .sty small { font-size: 34px; } }
-.cs .whp { font: 700 23px/1.1 "Big Shoulders Display"; color: #e6dccd; margin: 0 0 14px; } .cs .hardb span { display: grid; gap: 4px; text-align: left; } .cs .hardb small { font-size: 17px; line-height: 1; color: #d8cbbb; } @container scr (min-aspect-ratio: 1/1) { .cs .whp { font-size: 30px; text-align: center; margin-bottom: 20px; } .cs .hardb small { font-size: 21px; } }
+.cs .whp { font: 700 23px/1.1 var(--face); color: #e6dccd; margin: 0 0 14px; } .cs .hardb span { display: grid; gap: 4px; text-align: left; } .cs .hardb small { font-size: 17px; line-height: 1; color: #d8cbbb; } @container scr (min-aspect-ratio: 1/1) { .cs .whp { font-size: 30px; text-align: center; margin-bottom: 20px; } .cs .hardb small { font-size: 21px; } }
 .cs .hero.mid .whp { text-align: center; } @container scr (max-aspect-ratio: 1/1) { .cs .slats.many .slat.open:has(.hardb) { flex-basis: 452px; } } /* room for a name of two lines under the number */
 .cs .rng.gold b { color: #ffc94a; } /* from a thousand metres on */
 /* a dark plate, so that brass never lies on brass */
 .cs .mag { padding: 8px 10px; margin: -8px -10px; border-radius: 4px; background: rgba(14, 9, 6, .55); }
 /* the last hit and the film after it: no instruments */
 .cs.play > * { transition: opacity .3s ease; } .cs.play.still > *:not(.snote):not(.sty), .cs.play.flight > *:not(.ttlc):not(.hud), .cs.play.flight .hud > *:not([data-do]) { opacity: 0; }
-.cs .ttlc { position: absolute; left: 20px; right: 20px; bottom: calc(54px + var(--sb)); pointer-events: none; animation: cs-ttl .5s cubic-bezier(.2, .9, .3, 1) both; text-shadow: 0 4px 26px rgba(20, 6, 0, .7); } .cs .ttlc.gone { opacity: 0; } .cs .ttlc small { display: block; font-size: 24px; color: #ffcf6a; } .cs .ttlc b { display: block; font: 900 74px/.84 "Big Shoulders Display"; text-transform: uppercase; letter-spacing: -.01em; margin: 5px 0 12px; text-wrap: balance; } .cs .ttlc span { font-size: 27px; } @keyframes cs-ttl { 0% { opacity: 0; transform: translateX(-34px); } }
+.cs .ttlc { position: absolute; left: 20px; right: 20px; bottom: calc(54px + var(--sb)); pointer-events: none; animation: cs-ttl .5s cubic-bezier(.2, .9, .3, 1) both; text-shadow: 0 4px 26px rgba(20, 6, 0, .7); } .cs .ttlc.gone { opacity: 0; } .cs .ttlc small { display: block; font-size: 24px; color: #ffcf6a; } .cs .ttlc b { display: block; font: 900 74px/.84 var(--face); text-transform: uppercase; letter-spacing: -.01em; margin: 5px 0 12px; text-wrap: balance; } .cs .ttlc span { font-size: 27px; } @keyframes cs-ttl { 0% { opacity: 0; transform: translateX(-34px); } }
 @container scr (min-aspect-ratio: 1/1) { .cs .ttlc { left: 64px; bottom: 60px; max-width: 900px; } .cs .ttlc small { font-size: 34px; } .cs .ttlc b { font-size: 146px; margin: 8px 0 18px; } .cs .ttlc span { font-size: 40px; } }
-.cs .res .why { font: 800 24px/1.1 "Big Shoulders Display"; color: #c23c08; margin: 6px 0 2px; } .cs dl[hidden] { display: none; } @container scr (min-aspect-ratio: 1/1) { .cs .res .why { font-size: 32px; } }
+.cs .res .why { font: 800 24px/1.1 var(--face); color: #c23c08; margin: 6px 0 2px; } .cs dl[hidden] { display: none; } @container scr (min-aspect-ratio: 1/1) { .cs .res .why { font-size: 32px; } }
 .cs .res .why { margin: 8px 0 14px; } @container scr (min-aspect-ratio: 1/1) { .cs .res .why { margin: 12px 0 20px; } }
 
 /* the armoury: every rifle is seen in its tile, closed ones in the dark */

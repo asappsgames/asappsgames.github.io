@@ -1,7 +1,8 @@
 /* Lantern Bay: lanterns on the water. Drawn for 390 x 844 and 1440 x 900; the frame scales it (kit/shell.js). */
+.lb { --face: "Sorts Mill Goudy", Georgia, serif; }
 .lb { --focus: #ffe3a0; --press: .94; --tip: 128px; }
-.lb { font-family: "Sorts Mill Goudy", Georgia, serif; font-variant-numeric: lining-nums; }
-.lb h1, .lb h2, .lb h3 { font: 400 1em/1 "Sorts Mill Goudy", Georgia, serif; letter-spacing: 0; text-wrap: balance; }
+.lb { font-family: var(--face); font-variant-numeric: lining-nums; }
+.lb h1, .lb h2, .lb h3 { font: 400 1em/1 var(--face); letter-spacing: 0; text-wrap: balance; }
 .lb .rb { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fbe6c0; background: rgba(6, 22, 38, .56); box-shadow: inset 0 0 0 1.5px rgba(251, 214, 150, .34), 0 6px 18px rgba(2, 10, 20, .4); flex: none; }
 .lb .tr { position: absolute; right: calc(16px + var(--sr)); top: calc(16px + var(--st)); }
 .lb .veil { position: absolute; inset: auto 0 0; height: 66%; background: linear-gradient(to top, #051220 12%, rgba(5, 20, 36, .86) 42%, rgba(5, 20, 36, 0)); }

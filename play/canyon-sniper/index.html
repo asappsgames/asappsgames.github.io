@@ -30,11 +30,12 @@
     <link rel="preload" as="image" href="assets/start-w.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
     <link rel="stylesheet" href="/fonts/poppins.css">
     <link rel="preload" as="font" type="font/woff2" href="../kit/fonts/big-shoulders-display.woff2" crossorigin>
-    <link rel="stylesheet" href="../kit/fonts/fonts.css">
-    <link rel="stylesheet" href="../kit/shell.css">
+    <link rel="stylesheet" href="../kit/fonts/fonts.css?v=6a27bf7a">
+    <link rel="stylesheet" href="../kit/shell.css?v=f78f54a4">
     <link rel="stylesheet" href="../kit/page.css">
-    <link rel="stylesheet" href="menus.css">
-    <script type="importmap">{"imports":{"three":"../kit/three/three.module.js"}}</script>
+    <link rel="stylesheet" href="menus.css?v=9fe33717">
+    <link rel="stylesheet" href="../kit/foreign.css?v=835d8863">
+    <script type="importmap">{"imports":{"three":"../kit/three/three.module.js","../kit/book.js":"../kit/book.js?v=c0152b95","../kit/feel.js":"../kit/feel.js?v=990ca01b","../kit/i18n.js":"../kit/i18n.js?v=e443f56f","../kit/icons.js":"../kit/icons.js?v=c96623f8","../kit/pace.js":"../kit/pace.js?v=790f5384","../kit/pad.js":"../kit/pad.js?v=44290a44","../kit/photo.js":"../kit/photo.js?v=b23a2802","../kit/save.js":"../kit/save.js?v=50da10b9","../kit/settings.js":"../kit/settings.js?v=0fba13c9","../kit/share.js":"../kit/share.js?v=363596f8","../kit/shell.js":"../kit/shell.js?v=fce2a86e","../kit/sound.js":"../kit/sound.js?v=eb7ed722","../kit/stage.js":"../kit/stage.js?v=9dcd99e3","../kit/words.js":"../kit/words.js?v=6d0420ed","./menus.js":"./menus.js?v=bdf54e19","./words.js":"./words.js?v=8c4d23d5"}}</script>
     <link rel="modulepreload" href="../kit/three/three.module.js">
     <link rel="modulepreload" href="../kit/three/three.core.js">
     <script type="application/ld+json">
@@ -44,7 +45,7 @@
     {
       "@type": "VideoGame",
       "datePublished": "2026-12-27",
-      "dateModified": "2026-12-27",
+      "dateModified": "2026-12-28",
       "@id": "https://asappsgames.com/play/canyon-sniper/#game",
       "name": "Canyon Sniper",
       "description": "Take the shot and watch a whole bridge come down. A free 3D sniper game in your browser: 16 missions against machines and one bullet a day.",
@@ -58,7 +59,47 @@
       "gamePlatform": "Web browser",
       "operatingSystem": "Any",
       "playMode": "SinglePlayer",
-      "inLanguage": "en",
+      "inLanguage": [
+        "en",
+        "ar",
+        "bn",
+        "ca",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "es",
+        "es-MX",
+        "fa",
+        "fi",
+        "fr",
+        "fr-CA",
+        "he",
+        "hi",
+        "hr",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "ko",
+        "ms",
+        "nb",
+        "nl",
+        "pl",
+        "pt-BR",
+        "pt-PT",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sv",
+        "th",
+        "tr",
+        "uk",
+        "vi",
+        "zh-Hans",
+        "zh-TW"
+      ],
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -155,8 +196,8 @@
     <div class="game" id="game" style="--pp:url(/play/canyon-sniper/assets/start-p.webp);--pw:url(/play/canyon-sniper/assets/start-w.webp);background-color:#14100c">
         <div class="poster"></div><div class="stagebox"></div><div class="layers"></div>
         <p class="say" aria-live="polite"></p>
-        <div class="oops" role="alert"><b>The game couldn’t start</b>Check your connection and reload the page. An older browser may not be able to show 3D games.<br><a href="">Reload</a></div>
-        <div class="turn" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="21" y="8" width="26" height="46" rx="5"/><path d="M12 22a22 22 0 0 0 2 24M8 40l6 6 6-6"/></svg>Turn your phone upright to play</div>
+        <div class="oops" role="alert"><b data-w="oops.title">The game couldn’t start</b><span data-w="oops.text">Check your connection and reload the page. An older browser may not be able to show 3D games.</span><br><a href="" data-w="oops.reload">Reload</a></div>
+        <div class="turn" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="21" y="8" width="26" height="46" rx="5"/><path d="M12 22a22 22 0 0 0 2 24M8 40l6 6 6-6"/></svg><span data-w="turnPhone">Turn your phone upright to play</span></div>
         <noscript><p class="nojs">Canyon Sniper needs JavaScript to play.</p></noscript>
     </div>
     <main class="about">
@@ -194,8 +235,8 @@
         </div>
         <p>We also make <a href="/#games">puzzle apps for iPhone, iPad and Android</a>, free and with no pop-up ads.</p>
     </main>
-    <footer class="foot"><p><a href="/about/">About</a><a href="/guides/">Guides</a><a href="/Privacy-Policy">Privacy Policy</a><a href="/contact.html">Contact</a></p><p>&copy; 2026 ASApps Games. All rights reserved.<br>Last updated <time datetime="2026-12-27">27 December 2026</time></p></footer>
+    <footer class="foot"><p><a href="/about/">About</a><a href="/guides/">Guides</a><a href="/Privacy-Policy">Privacy Policy</a><a href="/contact.html">Contact</a></p><p>&copy; 2026 ASApps Games. All rights reserved.<br>Last updated <time datetime="2026-12-28">28 December 2026</time></p></footer>
     <script>if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) document.getElementById('game').className += ' failed';</script>
-    <script type="module" src="main.js" onerror="document.getElementById('game').classList.add('failed')"></script>
+    <script type="module" src="main.js?v=f60496b4" onerror="document.getElementById('game').classList.add('failed')"></script>
 </body>
 </html>
